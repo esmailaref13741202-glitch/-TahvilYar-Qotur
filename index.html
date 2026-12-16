@@ -35,15 +35,17 @@
   .red { background: var(--danger); }
   .orange { background: var(--warning); }
   .gray { background: var(--muted); }
+  .purple { background: #7c3aed; }
   .row { display: flex; gap: 8px; }
   .row > * { flex: 1; }
-  #reader { width: 100%; border-radius: 12px; overflow: hidden; margin: 8px 0; background: #000; min-height: 250px; display: none; }
+  #reader { width: 100%; border-radius: 12px; overflow: hidden; margin: 8px 0; background: #000; min-height: 250px; display: none; position: relative; }
   #reader.active { display: block; }
   #reader video { width: 100% !important; height: auto !important; display: block; }
   .hidden { display: none !important; }
   .package-item { background: #f8fafc; border: 1px dashed #94a3b8; padding: 9px; border-radius: 8px; margin: 6px 0; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
   .package-item button { width: auto; padding: 5px 12px; margin: 0; font-size: 13px; }
   #signaturePad { border: 2px dashed #94a3b8; border-radius: 12px; width: 100%; height: 180px; background: #fff; touch-action: none; }
+  #signatureImagePreview { max-width: 100%; border-radius: 10px; margin-top: 8px; border: 1px solid var(--border); display: none; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
   th, td { border: 1px solid var(--border); padding: 7px; text-align: center; }
   th { background: var(--primary); color: #fff; font-weight: bold; }
@@ -82,7 +84,9 @@
     <option value="گیرناویگ">📍 گیرناویگ</option>
   </select>
 
-  <button class="green" onclick="startScan()">📷 اسکن بارکد بسته</button>
+  <button class="green" onclick="startScan()">📷 اسکن زنده بارکد</button>
+  <button class="purple" onclick="document.getElementById('barcodeImageInput').click()">🖼️ اسکن بارکد از روی عکس</button>
+  <input type="file" id="barcodeImageInput" accept="image/*" capture="environment" class="hidden" onchange="scanFromImage(event)">
   <div id="reader"></div>
 
   <input type="text" id="trackingCode" placeholder="کد رهگیری (اسکن یا دستی)">
@@ -93,6 +97,11 @@
   <label style="font-size:14px; font-weight:bold; display:block; margin-top:12px;">✍️ امضای مشتری:</label>
   <canvas id="signaturePad"></canvas>
   <button class="gray" onclick="clearSignature()">🧹 پاک کردن امضا</button>
+
+  <label style="font-size:14px; font-weight:bold; display:block; margin-top:12px;">📸 یا عکس از امضای کاغذی / امضای ولی بچه:</label>
+  <button class="purple" onclick="document.getElementById('signatureImageInput').click()">📷 گرفتن عکس از امضا</button>
+  <input type="file" id="signatureImageInput" accept="image/*" capture="environment" class="hidden" onchange="loadSignatureImage(event)">
+  <img id="signatureImagePreview" alt="پیش‌نمایش امضا">
 
   <button class="green" onclick="saveCustomer()">💾 ذخیره نهایی این مشتری</button>
 </div>
@@ -155,6 +164,9 @@ let useOnline = false;
 let db = null;
 let packages = [];
 let codeReader = null;
+let currentStream = null;
+let torchOn = false;
+let signatureImageData = '';
 let allCustomers = JSON.parse(localStorage.getItem('tahvilyarData') || '[]');
 
 function toPersianDate(ts) {
@@ -198,6 +210,7 @@ function askAdmin(action) {
   }
 }
 
+// ------ امضای دیجیتال ------
 const canvas = document.getElementById('signaturePad');
 const ctx = canvas.getContext('2d');
 let drawing = false, hasSignature = false;
@@ -231,26 +244,81 @@ canvas.addEventListener('touchstart', startDraw, { passive: false });
 canvas.addEventListener('touchmove', draw, { passive: false });
 canvas.addEventListener('touchend', endDraw);
 
-function clearSignature() { ctx.clearRect(0, 0, canvas.width, canvas.height); hasSignature = false; }
-function getSignatureData() { return hasSignature ? canvas.toDataURL('image/png') : ''; }
+function clearSignature() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  hasSignature = false;
+  signatureImageData = '';
+  const preview = document.getElementById('signatureImagePreview');
+  preview.style.display = 'none';
+  preview.src = '';
+}
 
-// ------ اسکنر ZXing اصلاح شده ------
+function getSignatureData() {
+  if (signatureImageData) return signatureImageData;
+  return hasSignature ? canvas.toDataURL('image/png') : '';
+}
+
+// بارگذاری عکس امضا
+function loadSignatureImage(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    signatureImageData = e.target.result;
+    const preview = document.getElementById('signatureImagePreview');
+    preview.src = signatureImageData;
+    preview.style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+// ------ اسکن زنده ZXing ------
 function startScan() {
   const readerDiv = document.getElementById('reader');
   readerDiv.classList.add('active');
-
-  // ساخت المان ویدیو واقعی داخل div
-  readerDiv.innerHTML = '<video id="zxing-video" playsinline style="width:100%; border-radius:10px;"></video>';
+  readerDiv.innerHTML = '<video id="zxing-video" playsinline style="width:100%; border-radius:10px;"></video><div style="display:flex; gap:6px; margin-top:6px;"><button class="gray" onclick="stopScan()" style="flex:1;">بستن دوربین</button><button class="orange" onclick="toggleTorch()" style="flex:1;">🔦 چراغ</button></div>';
 
   if (codeReader) return;
 
-  codeReader = new ZXing.BrowserMultiFormatReader();
-  codeReader.decodeFromVideoDevice(null, 'zxing-video', (result, err) => {
-    if (result) {
-      document.getElementById('trackingCode').value = result.text;
-      stopScan();
-      addPackage();
+  navigator.mediaDevices.getUserMedia({
+    video: {
+      facingMode: { ideal: "environment" },
+      width: { ideal: 1920 },
+      height: { ideal: 1080 }
     }
+  }).then(stream => {
+    currentStream = stream;
+    const video = document.getElementById('zxing-video');
+    video.srcObject = stream;
+    video.setAttribute('playsinline', true);
+    video.play();
+
+    const track = stream.getVideoTracks()[0];
+    const capabilities = track.getCapabilities ? track.getCapabilities() : {};
+    if (capabilities.zoom) {
+      track.applyConstraints({ advanced: [{ zoom: Math.min(capabilities.zoom.max, 2) }] }).catch(()=>{});
+    }
+
+    const hints = new Map();
+    hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+      ZXing.BarcodeFormat.CODE_128,
+      ZXing.BarcodeFormat.CODE_39,
+      ZXing.BarcodeFormat.EAN_13,
+      ZXing.BarcodeFormat.EAN_8,
+      ZXing.BarcodeFormat.QR_CODE,
+      ZXing.BarcodeFormat.CODABAR
+    ]);
+
+    codeReader = new ZXing.BrowserMultiFormatReader(hints);
+    codeReader.decodeFromVideoElement(video, (result, err) => {
+      if (result) {
+        if (navigator.vibrate) navigator.vibrate(100);
+        document.getElementById('trackingCode').value = result.text;
+        stopScan();
+        addPackage();
+      }
+    });
   }).catch(err => {
     alert("خطا در دوربین: " + err);
     stopScan();
@@ -258,13 +326,55 @@ function startScan() {
 }
 
 function stopScan() {
-  if (codeReader) {
-    codeReader.reset();
-    codeReader = null;
-  }
+  if (codeReader) { codeReader.reset(); codeReader = null; }
+  if (currentStream) { currentStream.getTracks().forEach(t => t.stop()); currentStream = null; }
   const readerDiv = document.getElementById('reader');
   readerDiv.classList.remove('active');
   readerDiv.innerHTML = '';
+}
+
+function toggleTorch() {
+  if (!currentStream) return;
+  const track = currentStream.getVideoTracks()[0];
+  torchOn = !torchOn;
+  track.applyConstraints({ advanced: [{ torch: torchOn }] }).catch(()=>{
+    alert("چراغ این گوشی پشتیبانی نمی‌شه.");
+    torchOn = false;
+  });
+}
+
+// ------ اسکن بارکد از روی عکس ------
+function scanFromImage(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const hints = new Map();
+      hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+      hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+        ZXing.BarcodeFormat.CODE_128,
+        ZXing.BarcodeFormat.CODE_39,
+        ZXing.BarcodeFormat.EAN_13,
+        ZXing.BarcodeFormat.EAN_8,
+        ZXing.BarcodeFormat.QR_CODE,
+        ZXing.BarcodeFormat.CODABAR
+      ]);
+      const imgReader = new ZXing.BrowserMultiFormatReader(hints);
+      imgReader.decodeFromImageElement(img).then(result => {
+        document.getElementById('trackingCode').value = result.text;
+        addPackage();
+        imgReader.reset();
+      }).catch(err => {
+        alert("بارکد در این عکس پیدا نشد! دوباره با نور بهتر و فاصله مناسب عکس بگیر.");
+        imgReader.reset();
+      });
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+  event.target.value = '';
 }
 
 function addPackage() {
@@ -296,7 +406,7 @@ function saveCustomer() {
   if (!name || !phone) { alert("نام و شماره تلفن مشتری رو وارد کن!"); return; }
   if (packages.length === 0) { alert("حداقل یک بسته اضافه کن!"); return; }
   const signature = getSignatureData();
-  if (!signature) { alert("امضای مشتری رو بگیر!"); return; }
+  if (!signature) { alert("امضای مشتری رو بگیر یا عکسش رو بگیر!"); return; }
 
   const record = {
     id: Date.now().toString(),
