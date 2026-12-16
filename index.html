@@ -74,14 +74,14 @@
 <div class="card">
   <h3 style="margin:0 0 8px">📋 همه تحویل‌ها (<span id="totalCount">0</span>)</h3>
   <div class="row">
-    <button onclick="exportCSV()">📤 خروجی CSV</button>
-    <button class="red" onclick="clearAll()">🗑️ پاک کردن همه</button>
+    <button onclick="askAdmin('csv')">📤 خروجی CSV</button>
+    <button class="red" onclick="askAdmin('clearAll')">🗑️ پاک کردن همه</button>
   </div>
   <div id="allData"></div>
 </div>
 
 <script>
-// ====== تنظیمات Firebase (بعداً جایگذاری می‌شود) ======
+// ====== تنظیمات Firebase ======
 const firebaseConfig = {
   apiKey: "YOUR_API_KEY",
   authDomain: "YOUR_AUTH_DOMAIN",
@@ -90,13 +90,27 @@ const firebaseConfig = {
   messagingSenderId: "YOUR_SENDER_ID",
   appId: "YOUR_APP_ID"
 };
-// ====================================================
+// ===============================
+
+const ADMIN_PASSWORD = "1374";
 
 let useOnline = false;
 let db = null;
 let packages = [];
 let scanner = null;
 let allCustomers = JSON.parse(localStorage.getItem('tahvilyarData') || '[]');
+
+// ------ سیستم رمز مدیر ------
+function askAdmin(action) {
+  const pass = prompt("🔐 رمز مدیر را وارد کنید:");
+  if (pass === ADMIN_PASSWORD) {
+    if (action === 'clearAll') clearAll();
+    else if (action === 'csv') exportCSV();
+    else if (action === 'deleteRow') { /* در صورت نیاز */ }
+  } else if (pass !== null) {
+    alert("❌ رمز اشتباه است! دسترسی ندارید.");
+  }
+}
 
 // ------ امضا ------
 const canvas = document.getElementById('signaturePad');
@@ -260,7 +274,7 @@ function searchData() {
   box.innerHTML = html;
 }
 
-// ------ خروجی CSV ------
+// ------ خروجی CSV (فقط مدیر) ------
 function exportCSV() {
   if (allCustomers.length === 0) { alert("لیست خالیه!"); return; }
   let csv = "\uFEFFنام مشتری,شماره تلفن,کدهای رهگیری,زمان\n";
@@ -274,6 +288,7 @@ function exportCSV() {
   link.click();
 }
 
+// ------ پاک کردن همه (فقط مدیر) ------
 function clearAll() {
   if (confirm("همه اطلاعات پاک بشه؟ (غیرقابل بازگشت)")) {
     allCustomers = [];
