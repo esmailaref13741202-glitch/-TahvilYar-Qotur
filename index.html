@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>تحویل‌یار پست</title>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: Tahoma, sans-serif; background: #eef2f7; margin: 0; padding: 12px; padding-bottom: 80px; }
+  h1 { text-align: center; color: #1a3d6d; font-size: 22px; margin: 8px 0; }
+  .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  input, select, button { width: 100%; padding: 12px; margin: 6px 0; font-size: 15px; border-radius: 10px; border: 1px solid #cbd5e1; font-family: inherit; }
+  button { background: #2563eb; color: #fff; border: none; font-weight: bold; cursor: pointer; }
+  button:active { opacity: .85; }
+  .green { background: #16a34a; }
+  .red { background: #dc2626; }
+  .orange { background: #ea580c; }
+  .gray { background: #64748b; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  #reader { width: 100%; border-radius: 10px; overflow: hidden; margin: 8px 0; }
+  .hidden { display: none !important; }
+  .package-item { background: #f8fafc; border: 1px dashed #94a3b8; padding: 8px; border-radius: 8px; margin: 6px 0; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+  .package-item button { width: auto; padding: 4px 10px; margin: 0; font-size: 13px; }
+  #signaturePad { border: 2px dashed #94a3b8; border-radius: 10px; width: 100%; height: 180px; background: #fff; touch-action: none; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { border: 1px solid #e2e8f0; padding: 6px; text-align: center; }
+  th { background: #2563eb; color: #fff; }
+  .search-box { display: flex; gap: 6px; }
+  .search-box input { margin: 0; }
+  .search-box button { width: auto; padding: 10px 16px; margin: 0; }
+  .badge { background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
+  .sync-status { text-align: center; font-size: 13px; color: #16a34a; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<h1>📦 تحویل‌یار پست</h1>
+<div id="syncStatus" class="sync-status"></div>
+
+<!-- ثبت مشتری جدید -->
+<div class="card">
+  <h3 style="margin:0 0 8px">➕ ثبت تحویل جدید</h3>
+  <input type="text" id="customerName" placeholder="نام و نام خانوادگی مشتری *">
+  <input type="tel" id="phoneNumber" placeholder="شماره تلفن مشتری *">
+
+  <button class="green" onclick="startScan()">📷 اسکن بارکد بسته</button>
+  <div id="reader" class="hidden"></div>
+
+  <input type="text" id="trackingCode" placeholder="کد رهگیری (اسکن یا دستی)">
+  <button class="orange" onclick="addPackage()">➕ افزودن بسته به این مشتری</button>
+
+  <div id="packageList"></div>
+
+  <label style="font-size:14px; font-weight:bold; display:block; margin-top:10px;">✍️ امضای مشتری:</label>
+  <canvas id="signaturePad"></canvas>
+  <button class="gray" onclick="clearSignature()">🧹 پاک کردن امضا</button>
+
+  <button class="green" onclick="saveCustomer()">💾 ذخیره نهایی این مشتری</button>
+</div>
+
+<!-- جستجو -->
+<div class="card">
+  <h3 style="margin:0 0 8px">🔍 جستجو</h3>
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="کد رهگیری / تلفن / نام مشتری">
+    <button onclick="searchData()">جستجو</button>
+  </div>
+  <div id="searchResults"></div>
+</div>
+
+<!-- لیست کل -->
+<div class="card">
+  <h3 style="margin:0 0 8px">📋 همه تحویل‌ها (<span id="totalCount">0</span>)</h3>
+  <div class="row">
+    <button onclick="exportCSV()">📤 خروجی CSV</button>
+    <button class="red" onclick="clearAll()">🗑️ پاک کردن همه</button>
+  </div>
+  <div id="allData"></div>
+</div>
+
+<script>
+// ====== تنظیمات Firebase (بعداً جایگذاری می‌شود) ======
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_AUTH_DOMAIN",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_STORAGE_BUCKET",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+// ====================================================
+
+let useOnline = false;
+let db = null;
+let packages = [];
+let scanner = null;
+let allCustomers = JSON.parse(localStorage.getItem('tahvilyarData') || '[]');
+
+// ------ امضا ------
+const canvas = document.getElementById('signaturePad');
+const ctx = canvas.getContext('2d');
+let drawing = false;
+let hasSignature = false;
+
+function resizeCanvas() {
+  const ratio = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * ratio;
+  canvas.height = rect.height * ratio;
+  ctx.scale(ratio, ratio);
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#111827';
+}
+window.addEventListener('resize', resizeCanvas);
+setTimeout(resizeCanvas, 100);
+
+function getPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const t = e.touches ? e.touches[0] : e;
+  return { x: t.clientX - rect.left, y: t.clientY - rect.top };
+}
+function startDraw(e) { e.preventDefault(); drawing = true; hasSignature = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
+function draw(e) { if (!drawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }
+function endDraw() { drawing = false; }
+
+canvas.addEventListener('mousedown', startDraw);
+canvas.addEventListener('mousemove', draw);
+canvas.addEventListener('mouseup', endDraw);
+canvas.addEventListener('touchstart', startDraw, { passive: false });
+canvas.addEventListener('touchmove', draw, { passive: false });
+canvas.addEventListener('touchend', endDraw);
+
+function clearSignature() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  hasSignature = false;
+}
+function getSignatureData() {
+  if (!hasSignature) return '';
+  return canvas.toDataURL('image/png');
+}
+
+// ------ اسکنر ------
+function startScan() {
+  const reader = document.getElementById('reader');
+  reader.classList.remove('hidden');
+  if (scanner) return;
+  scanner = new Html5Qrcode("reader");
+  scanner.start(
+    { facingMode: "environment" },
+    { fps: 10, qrbox: { width: 250, height: 150 } },
+    (text) => {
+      document.getElementById('trackingCode').value = text;
+      scanner.stop().then(() => {
+        scanner = null;
+        reader.classList.add('hidden');
+        addPackage();
+      });
+    },
+    () => {}
+  ).catch(err => alert("خطا در دوربین: " + err));
+}
+
+// ------ بسته‌ها ------
+function addPackage() {
+  const code = document.getElementById('trackingCode').value.trim();
+  if (!code) { alert("کد رهگیری رو وارد کن یا اسکن کن!"); return; }
+  if (packages.includes(code)) { alert("این کد قبلاً اضافه شده!"); return; }
+  packages.push(code);
+  document.getElementById('trackingCode').value = '';
+  renderPackages();
+  document.getElementById('trackingCode').focus();
+}
+
+function renderPackages() {
+  const box = document.getElementById('packageList');
+  box.innerHTML = '';
+  packages.forEach((code, i) => {
+    const div = document.createElement('div');
+    div.className = 'package-item';
+    div.innerHTML = `<span>📦 ${code}</span>
+      <button class="red" onclick="removePackage(${i})">حذف</button>`;
+    box.appendChild(div);
+  });
+}
+
+function removePackage(i) {
+  packages.splice(i, 1);
+  renderPackages();
+}
+
+// ------ ذخیره مشتری ------
+function saveCustomer() {
+  const name = document.getElementById('customerName').value.trim();
+  const phone = document.getElementById('phoneNumber').value.trim();
+  if (!name || !phone) { alert("نام و شماره تلفن مشتری رو وارد کن!"); return; }
+  if (packages.length === 0) { alert("حداقل یک بسته اضافه کن!"); return; }
+  const signature = getSignatureData();
+  if (!signature) { alert("امضای مشتری رو بگیر!"); return; }
+
+  const record = {
+    id: Date.now().toString(),
+    name, phone, packages: [...packages],
+    signature,
+    time: new Date().toLocaleString('fa-IR'),
+    timestamp: Date.now()
+  };
+
+  allCustomers.unshift(record);
+  localStorage.setItem('tahvilyarData', JSON.stringify(allCustomers));
+
+  if (useOnline && db) {
+    db.collection('deliveries').add(record).catch(console.error);
+  }
+
+  document.getElementById('customerName').value = '';
+  document.getElementById('phoneNumber').value = '';
+  packages = [];
+  renderPackages();
+  clearSignature();
+
+  renderAll();
+  alert("✅ با موفقیت ذخیره شد!");
+}
+
+// ------ نمایش و جستجو ------
+function renderAll() {
+  document.getElementById('totalCount').innerText = allCustomers.length;
+  const box = document.getElementById('allData');
+  if (allCustomers.length === 0) { box.innerHTML = '<p style="text-align:center;color:#94a3b8">لیست خالیه</p>'; return; }
+  let html = '<table><thead><tr><th>نام</th><th>تلفن</th><th>تعداد بسته</th><th>زمان</th></tr></thead><tbody>';
+  allCustomers.forEach(c => {
+    html += `<tr><td>${c.name}</td><td>${c.phone}</td><td>${c.packages.length}</td><td>${c.time}</td></tr>`;
+  });
+  html += '</tbody></table>';
+  box.innerHTML = html;
+}
+
+function searchData() {
+  const q = document.getElementById('searchInput').value.trim();
+  const box = document.getElementById('searchResults');
+  if (!q) { box.innerHTML = ''; return; }
+  const results = allCustomers.filter(c =>
+    c.name.includes(q) ||
+    c.phone.includes(q) ||
+    c.packages.some(p => p.includes(q))
+  );
+  if (results.length === 0) { box.innerHTML = '<p style="color:#dc2626">نتیجه‌ای پیدا نشد</p>'; return; }
+  let html = '';
+  results.forEach(c => {
+    html += `<div class="card" style="background:#f8fafc">
+      <b>${c.name}</b> <span class="badge">${c.phone}</span><br>
+      <small>${c.time}</small><br>
+      <div style="margin:6px 0">بسته‌ها: ${c.packages.map(p=>`<span class="badge">${p}</span>`).join(' ')}</div>
+      <img src="${c.signature}" style="max-width:100%; border:1px solid #ddd; border-radius:8px;" alt="امضا">
+    </div>`;
+  });
+  box.innerHTML = html;
+}
+
+// ------ خروجی CSV ------
+function exportCSV() {
+  if (allCustomers.length === 0) { alert("لیست خالیه!"); return; }
+  let csv = "\uFEFFنام مشتری,شماره تلفن,کدهای رهگیری,زمان\n";
+  allCustomers.forEach(c => {
+    csv += `"${c.name}","${c.phone}","${c.packages.join(' | ')}","${c.time}"\n`;
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'tahvilyar_' + new Date().toISOString().slice(0,10) + '.csv';
+  link.click();
+}
+
+function clearAll() {
+  if (confirm("همه اطلاعات پاک بشه؟ (غیرقابل بازگشت)")) {
+    allCustomers = [];
+    localStorage.setItem('tahvilyarData', '[]');
+    renderAll();
+  }
+}
+
+// ------ اتصال به Firebase ------
+function initFirebase() {
+  if (firebaseConfig.apiKey === "YOUR_API_KEY") {
+    document.getElementById('syncStatus').innerText = "⚠️ حالت آفلاین - برای ذخیره آنلاین، تنظیمات Firebase رو وارد کن";
+    document.getElementById('syncStatus').style.color = "#ea580c";
+    return;
+  }
+  const s1 = document.createElement('script');
+  s1.src = "https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js";
+  s1.onload = () => {
+    const s2 = document.createElement('script');
+    s2.src = "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js";
+    s2.onload = () => {
+      firebase.initializeApp(firebaseConfig);
+      db = firebase.firestore();
+      useOnline = true;
+      document.getElementById('syncStatus').innerText = "✅ متصل به فضای ابری";
+      db.collection('deliveries').orderBy('timestamp','desc').get().then(snap => {
+        const online = snap.docs.map(d => d.data());
+        const ids = new Set(allCustomers.map(c => c.id));
+        online.forEach(o => { if (!ids.has(o.id)) allCustomers.push(o); });
+        allCustomers.sort((a,b)=>b.timestamp-a.timestamp);
+        localStorage.setItem('tahvilyarData', JSON.stringify(allCustomers));
+        renderAll();
+      }).catch(console.error);
+    };
+    document.body.appendChild(s2);
+  };
+  document.body.appendChild(s1);
+}
+
+initFirebase();
+renderAll();
+</script>
+</body>
+</html>
