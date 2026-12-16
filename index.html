@@ -37,8 +37,9 @@
   .gray { background: var(--muted); }
   .row { display: flex; gap: 8px; }
   .row > * { flex: 1; }
-  #reader { width: 100%; border-radius: 12px; overflow: hidden; margin: 8px 0; background: #000; min-height: 250px; }
-  #reader video { width: 100% !important; height: auto !important; }
+  #reader { width: 100%; border-radius: 12px; overflow: hidden; margin: 8px 0; background: #000; min-height: 250px; display: none; }
+  #reader.active { display: block; }
+  #reader video { width: 100% !important; height: auto !important; display: block; }
   .hidden { display: none !important; }
   .package-item { background: #f8fafc; border: 1px dashed #94a3b8; padding: 9px; border-radius: 8px; margin: 6px 0; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
   .package-item button { width: auto; padding: 5px 12px; margin: 0; font-size: 13px; }
@@ -82,7 +83,7 @@
   </select>
 
   <button class="green" onclick="startScan()">📷 اسکن بارکد بسته</button>
-  <div id="reader" class="hidden"></div>
+  <div id="reader"></div>
 
   <input type="text" id="trackingCode" placeholder="کد رهگیری (اسکن یا دستی)">
   <button class="orange" onclick="addPackage()">➕ افزودن بسته به این مشتری</button>
@@ -156,7 +157,6 @@ let packages = [];
 let codeReader = null;
 let allCustomers = JSON.parse(localStorage.getItem('tahvilyarData') || '[]');
 
-// تبدیل میلادی به شمسی
 function toPersianDate(ts) {
   const d = new Date(ts);
   const gy = d.getFullYear(), gm = d.getMonth() + 1, gd = d.getDate();
@@ -198,7 +198,6 @@ function askAdmin(action) {
   }
 }
 
-// ------ امضا ------
 const canvas = document.getElementById('signaturePad');
 const ctx = canvas.getContext('2d');
 let drawing = false, hasSignature = false;
@@ -235,13 +234,18 @@ canvas.addEventListener('touchend', endDraw);
 function clearSignature() { ctx.clearRect(0, 0, canvas.width, canvas.height); hasSignature = false; }
 function getSignatureData() { return hasSignature ? canvas.toDataURL('image/png') : ''; }
 
-// ------ اسکنر ZXing ------
+// ------ اسکنر ZXing اصلاح شده ------
 function startScan() {
   const readerDiv = document.getElementById('reader');
-  readerDiv.classList.remove('hidden');
+  readerDiv.classList.add('active');
+
+  // ساخت المان ویدیو واقعی داخل div
+  readerDiv.innerHTML = '<video id="zxing-video" playsinline style="width:100%; border-radius:10px;"></video>';
+
   if (codeReader) return;
+
   codeReader = new ZXing.BrowserMultiFormatReader();
-  codeReader.decodeFromVideoDevice(null, 'reader', (result, err) => {
+  codeReader.decodeFromVideoDevice(null, 'zxing-video', (result, err) => {
     if (result) {
       document.getElementById('trackingCode').value = result.text;
       stopScan();
@@ -254,8 +258,13 @@ function startScan() {
 }
 
 function stopScan() {
-  if (codeReader) { codeReader.reset(); codeReader = null; }
-  document.getElementById('reader').classList.add('hidden');
+  if (codeReader) {
+    codeReader.reset();
+    codeReader = null;
+  }
+  const readerDiv = document.getElementById('reader');
+  readerDiv.classList.remove('active');
+  readerDiv.innerHTML = '';
 }
 
 function addPackage() {
@@ -348,7 +357,6 @@ function initMonthSelect() {
   const sel = document.getElementById('monthSelect');
   const months = new Set();
   allCustomers.forEach(c => months.add(getMonthKey(c.timestamp)));
-  // همیشه ماه جاری هم اضافه باشه
   months.add(getMonthKey(Date.now()));
   const sorted = Array.from(months).sort().reverse();
   sel.innerHTML = '';
