@@ -5,46 +5,81 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>تحویل‌یار پست</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#2563eb">
-<script src="https://unpkg.com/html5-qrcode"></script>
+<meta name="theme-color" content="#0f172a">
+<script src="https://unpkg.com/@zxing/library@0.20.0"></script>
 <style>
+  :root {
+    --primary: #1e40af;
+    --primary-light: #3b82f6;
+    --success: #16a34a;
+    --danger: #dc2626;
+    --warning: #ea580c;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { font-family: Tahoma, sans-serif; background: #eef2f7; margin: 0; padding: 12px; padding-bottom: 80px; }
-  h1 { text-align: center; color: #1a3d6d; font-size: 22px; margin: 8px 0; }
-  .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
-  input, select, button { width: 100%; padding: 12px; margin: 6px 0; font-size: 15px; border-radius: 10px; border: 1px solid #cbd5e1; font-family: inherit; }
-  button { background: #2563eb; color: #fff; border: none; font-weight: bold; cursor: pointer; }
-  button:active { opacity: .85; }
-  .green { background: #16a34a; }
-  .red { background: #dc2626; }
-  .orange { background: #ea580c; }
-  .gray { background: #64748b; }
+  body { font-family: Tahoma, Vazirmatn, sans-serif; background: var(--bg); margin: 0; padding: 12px; padding-bottom: 80px; color: var(--text); }
+  header { background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff; padding: 16px; border-radius: 14px; margin-bottom: 14px; text-align: center; box-shadow: 0 4px 12px rgba(37,99,235,.3); }
+  header h1 { margin: 0; font-size: 21px; }
+  header p { margin: 6px 0 0; font-size: 12px; opacity: .85; }
+  .card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(15,23,42,.06); }
+  h3 { margin: 0 0 12px; font-size: 16px; color: var(--primary); display: flex; align-items: center; gap: 6px; }
+  input, select, button { width: 100%; padding: 13px; margin: 6px 0; font-size: 15px; border-radius: 10px; border: 1.5px solid var(--border); font-family: inherit; background: #fff; color: var(--text); transition: .2s; }
+  input:focus, select:focus { outline: none; border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(59,130,246,.15); }
+  button { background: var(--primary); color: #fff; border: none; font-weight: bold; cursor: pointer; }
+  button:active { transform: scale(.98); opacity: .9; }
+  .green { background: var(--success); }
+  .red { background: var(--danger); }
+  .orange { background: var(--warning); }
+  .gray { background: var(--muted); }
   .row { display: flex; gap: 8px; }
   .row > * { flex: 1; }
-  #reader { width: 100%; border-radius: 10px; overflow: hidden; margin: 8px 0; }
+  #reader { width: 100%; border-radius: 12px; overflow: hidden; margin: 8px 0; background: #000; min-height: 250px; }
+  #reader video { width: 100% !important; height: auto !important; }
   .hidden { display: none !important; }
-  .package-item { background: #f8fafc; border: 1px dashed #94a3b8; padding: 8px; border-radius: 8px; margin: 6px 0; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
-  .package-item button { width: auto; padding: 4px 10px; margin: 0; font-size: 13px; }
-  #signaturePad { border: 2px dashed #94a3b8; border-radius: 10px; width: 100%; height: 180px; background: #fff; touch-action: none; }
+  .package-item { background: #f8fafc; border: 1px dashed #94a3b8; padding: 9px; border-radius: 8px; margin: 6px 0; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+  .package-item button { width: auto; padding: 5px 12px; margin: 0; font-size: 13px; }
+  #signaturePad { border: 2px dashed #94a3b8; border-radius: 12px; width: 100%; height: 180px; background: #fff; touch-action: none; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
-  th, td { border: 1px solid #e2e8f0; padding: 6px; text-align: center; }
-  th { background: #2563eb; color: #fff; }
+  th, td { border: 1px solid var(--border); padding: 7px; text-align: center; }
+  th { background: var(--primary); color: #fff; font-weight: bold; }
+  tr:nth-child(even) { background: #f8fafc; }
   .search-box { display: flex; gap: 6px; }
   .search-box input { margin: 0; }
-  .search-box button { width: auto; padding: 10px 16px; margin: 0; }
-  .badge { background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
-  .sync-status { text-align: center; font-size: 13px; color: #16a34a; margin-top: 4px; }
+  .search-box button { width: auto; padding: 10px 18px; margin: 0; }
+  .badge { background: #dbeafe; color: #1e40af; padding: 3px 9px; border-radius: 999px; font-size: 12px; display: inline-block; }
+  .badge-village { background: #dcfce7; color: #166534; padding: 3px 9px; border-radius: 999px; font-size: 12px; display: inline-block; }
+  .sync-status { text-align: center; font-size: 12px; color: #16a34a; margin-bottom: 8px; }
+  .stat-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px dashed var(--border); font-size: 14px; }
+  .stat-total { font-weight: bold; color: var(--primary); background: #eff6ff; padding: 8px; border-radius: 8px; margin-top: 8px; }
+  .empty-msg { text-align: center; color: var(--muted); padding: 20px; font-size: 14px; }
 </style>
 </head>
 <body>
 
-<h1>📦 تحویل‌یار پست</h1>
+<header>
+  <h1>📦 تحویل‌یار پست</h1>
+  <p>ثبت سریع بسته‌های شهری و روستایی</p>
+</header>
 <div id="syncStatus" class="sync-status"></div>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">➕ ثبت تحویل جدید</h3>
+  <h3>➕ ثبت تحویل جدید</h3>
   <input type="text" id="customerName" placeholder="نام و نام خانوادگی مشتری *">
   <input type="tel" id="phoneNumber" placeholder="شماره تلفن مشتری *">
+
+  <select id="villageSelect">
+    <option value="">🏙️ شهری / بدون روستا</option>
+    <option value="چاوشقلی">📍 چاوشقلی</option>
+    <option value="رهال">📍 رهال</option>
+    <option value="زری">📍 زری</option>
+    <option value="حبش سفلی">📍 حبش سفلی</option>
+    <option value="حبش علیا">📍 حبش علیا</option>
+    <option value="گیرناویگ">📍 گیرناویگ</option>
+  </select>
 
   <button class="green" onclick="startScan()">📷 اسکن بارکد بسته</button>
   <div id="reader" class="hidden"></div>
@@ -54,7 +89,7 @@
 
   <div id="packageList"></div>
 
-  <label style="font-size:14px; font-weight:bold; display:block; margin-top:10px;">✍️ امضای مشتری:</label>
+  <label style="font-size:14px; font-weight:bold; display:block; margin-top:12px;">✍️ امضای مشتری:</label>
   <canvas id="signaturePad"></canvas>
   <button class="gray" onclick="clearSignature()">🧹 پاک کردن امضا</button>
 
@@ -62,16 +97,38 @@
 </div>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">🔍 جستجو</h3>
+  <h3>🔍 جستجو</h3>
   <div class="search-box">
-    <input type="text" id="searchInput" placeholder="کد رهگیری / تلفن / نام مشتری">
+    <input type="text" id="searchInput" placeholder="کد رهگیری / تلفن / نام / روستا">
     <button onclick="searchData()">جستجو</button>
   </div>
   <div id="searchResults"></div>
 </div>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">📋 همه تحویل‌ها (<span id="totalCount">0</span>)</h3>
+  <h3>📅 شمارش ماهانه (شمسی)</h3>
+  <select id="monthSelect" onchange="renderMonthlyStats()"></select>
+  <div id="monthlyStats"></div>
+  <button onclick="exportMonthlyCSV()" style="margin-top:10px;">📤 خروجی آمار این ماه</button>
+</div>
+
+<div class="card">
+  <h3>📍 آمار کل روستاها</h3>
+  <div id="villageStats" style="font-size:14px"></div>
+</div>
+
+<div class="card">
+  <h3>📋 همه تحویل‌ها (<span id="totalCount">0</span>)</h3>
+  <select id="filterVillage" onchange="renderAll()">
+    <option value="">همه مناطق</option>
+    <option value="چاوشقلی">چاوشقلی</option>
+    <option value="رهال">رهال</option>
+    <option value="زری">زری</option>
+    <option value="حبش سفلی">حبش سفلی</option>
+    <option value="حبش علیا">حبش علیا</option>
+    <option value="گیرناویگ">گیرناویگ</option>
+    <option value="none">شهری / بدون روستا</option>
+  </select>
   <div class="row">
     <button onclick="askAdmin('csv')">📤 خروجی CSV</button>
     <button class="red" onclick="askAdmin('clearAll')">🗑️ پاک کردن همه</button>
@@ -90,11 +147,46 @@ const firebaseConfig = {
 };
 
 const ADMIN_PASSWORD = "1374";
+const VILLAGES = ["چاوشقلی", "رهال", "زری", "حبش سفلی", "حبش علیا", "گیرناویگ"];
+const PERSIAN_MONTHS = ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+
 let useOnline = false;
 let db = null;
 let packages = [];
-let scanner = null;
+let codeReader = null;
 let allCustomers = JSON.parse(localStorage.getItem('tahvilyarData') || '[]');
+
+// تبدیل میلادی به شمسی
+function toPersianDate(ts) {
+  const d = new Date(ts);
+  const gy = d.getFullYear(), gm = d.getMonth() + 1, gd = d.getDate();
+  const g_d_m = [0,31,59,90,120,151,181,212,243,273,304,334];
+  let jy = (gy <= 1600) ? 0 : 979;
+  gy -= (gy <= 1600) ? 621 : 1600;
+  const gy2 = (gm > 2) ? (gy + 1) : gy;
+  let days = (365 * gy) + Math.floor((gy2 + 3) / 4) - Math.floor((gy2 + 99) / 100) + Math.floor((gy2 + 399) / 400) - 80 + gd + g_d_m[gm - 1];
+  jy += 33 * Math.floor(days / 12053);
+  days %= 12053;
+  jy += 4 * Math.floor(days / 1461);
+  days %= 1461;
+  if (days > 365) {
+    jy += Math.floor((days - 1) / 365);
+    days = (days - 1) % 365;
+  }
+  const jm = (days < 186) ? 1 + Math.floor(days / 31) : 7 + Math.floor((days - 186) / 30);
+  const jd = 1 + ((days < 186) ? (days % 31) : ((days - 186) % 30));
+  return { year: jy, month: jm, day: jd };
+}
+
+function getMonthKey(ts) {
+  const p = toPersianDate(ts);
+  return `${p.year}-${String(p.month).padStart(2,'0')}`;
+}
+
+function getMonthLabel(key) {
+  const [y, m] = key.split('-');
+  return `${PERSIAN_MONTHS[parseInt(m)-1]} ${y}`;
+}
 
 function askAdmin(action) {
   const pass = prompt("🔐 رمز مدیر را وارد کنید:");
@@ -102,14 +194,14 @@ function askAdmin(action) {
     if (action === 'clearAll') clearAll();
     else if (action === 'csv') exportCSV();
   } else if (pass !== null) {
-    alert("❌ رمز اشتباه است! دسترسی ندارید.");
+    alert("❌ رمز اشتباه است!");
   }
 }
 
+// ------ امضا ------
 const canvas = document.getElementById('signaturePad');
 const ctx = canvas.getContext('2d');
-let drawing = false;
-let hasSignature = false;
+let drawing = false, hasSignature = false;
 
 function resizeCanvas() {
   const ratio = window.devicePixelRatio || 1;
@@ -140,55 +232,30 @@ canvas.addEventListener('touchstart', startDraw, { passive: false });
 canvas.addEventListener('touchmove', draw, { passive: false });
 canvas.addEventListener('touchend', endDraw);
 
-function clearSignature() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  hasSignature = false;
-}
-function getSignatureData() {
-  if (!hasSignature) return '';
-  return canvas.toDataURL('image/png');
-}
+function clearSignature() { ctx.clearRect(0, 0, canvas.width, canvas.height); hasSignature = false; }
+function getSignatureData() { return hasSignature ? canvas.toDataURL('image/png') : ''; }
 
-// اسکنر قوی‌تر با پشتیبانی از بارکدهای خطی پستی
+// ------ اسکنر ZXing ------
 function startScan() {
-  const reader = document.getElementById('reader');
-  reader.classList.remove('hidden');
-  if (scanner) return;
-
-  scanner = new Html5Qrcode("reader", {
-    formatsToSupport: [
-      Html5QrcodeSupportedFormats.QR_CODE,
-      Html5QrcodeSupportedFormats.CODE_128,
-      Html5QrcodeSupportedFormats.CODE_39,
-      Html5QrcodeSupportedFormats.EAN_13,
-      Html5QrcodeSupportedFormats.EAN_8,
-      Html5QrcodeSupportedFormats.CODABAR
-    ],
-    useBarCodeDetectorIfSupported: true,
-    verbose: false
-  });
-
-  scanner.start(
-    { facingMode: "environment" },
-    {
-      fps: 15,
-      qrbox: { width: 300, height: 160 },
-      aspectRatio: 1.777,
-      disableFlip: false
-    },
-    (text) => {
-      document.getElementById('trackingCode').value = text;
-      scanner.stop().then(() => {
-        scanner = null;
-        reader.classList.add('hidden');
-        addPackage();
-      });
-    },
-    () => {}
-  ).catch(err => {
+  const readerDiv = document.getElementById('reader');
+  readerDiv.classList.remove('hidden');
+  if (codeReader) return;
+  codeReader = new ZXing.BrowserMultiFormatReader();
+  codeReader.decodeFromVideoDevice(null, 'reader', (result, err) => {
+    if (result) {
+      document.getElementById('trackingCode').value = result.text;
+      stopScan();
+      addPackage();
+    }
+  }).catch(err => {
     alert("خطا در دوربین: " + err);
-    scanner = null;
+    stopScan();
   });
+}
+
+function stopScan() {
+  if (codeReader) { codeReader.reset(); codeReader = null; }
+  document.getElementById('reader').classList.add('hidden');
 }
 
 function addPackage() {
@@ -207,20 +274,16 @@ function renderPackages() {
   packages.forEach((code, i) => {
     const div = document.createElement('div');
     div.className = 'package-item';
-    div.innerHTML = `<span>📦 ${code}</span>
-      <button class="red" onclick="removePackage(${i})">حذف</button>`;
+    div.innerHTML = `<span>📦 ${code}</span><button class="red" onclick="removePackage(${i})">حذف</button>`;
     box.appendChild(div);
   });
 }
-
-function removePackage(i) {
-  packages.splice(i, 1);
-  renderPackages();
-}
+function removePackage(i) { packages.splice(i, 1); renderPackages(); }
 
 function saveCustomer() {
   const name = document.getElementById('customerName').value.trim();
   const phone = document.getElementById('phoneNumber').value.trim();
+  const village = document.getElementById('villageSelect').value;
   if (!name || !phone) { alert("نام و شماره تلفن مشتری رو وارد کن!"); return; }
   if (packages.length === 0) { alert("حداقل یک بسته اضافه کن!"); return; }
   const signature = getSignatureData();
@@ -228,7 +291,7 @@ function saveCustomer() {
 
   const record = {
     id: Date.now().toString(),
-    name, phone, packages: [...packages],
+    name, phone, village, packages: [...packages],
     signature,
     time: new Date().toLocaleString('fa-IR'),
     timestamp: Date.now()
@@ -236,31 +299,111 @@ function saveCustomer() {
 
   allCustomers.unshift(record);
   localStorage.setItem('tahvilyarData', JSON.stringify(allCustomers));
-
-  if (useOnline && db) {
-    db.collection('deliveries').add(record).catch(console.error);
-  }
+  if (useOnline && db) db.collection('deliveries').add(record).catch(console.error);
 
   document.getElementById('customerName').value = '';
   document.getElementById('phoneNumber').value = '';
+  document.getElementById('villageSelect').value = '';
   packages = [];
   renderPackages();
   clearSignature();
-
   renderAll();
+  renderVillageStats();
+  initMonthSelect();
+  renderMonthlyStats();
   alert("✅ با موفقیت ذخیره شد!");
 }
 
 function renderAll() {
-  document.getElementById('totalCount').innerText = allCustomers.length;
+  const filter = document.getElementById('filterVillage').value;
+  let filtered = allCustomers;
+  if (filter === 'none') filtered = allCustomers.filter(c => !c.village);
+  else if (filter) filtered = allCustomers.filter(c => c.village === filter);
+
+  document.getElementById('totalCount').innerText = filtered.length;
   const box = document.getElementById('allData');
-  if (allCustomers.length === 0) { box.innerHTML = '<p style="text-align:center;color:#94a3b8">لیست خالیه</p>'; return; }
-  let html = '<table><thead><tr><th>نام</th><th>تلفن</th><th>تعداد بسته</th><th>زمان</th></tr></thead><tbody>';
-  allCustomers.forEach(c => {
-    html += `<tr><td>${c.name}</td><td>${c.phone}</td><td>${c.packages.length}</td><td>${c.time}</td></tr>`;
+  if (filtered.length === 0) { box.innerHTML = '<div class="empty-msg">لیست خالیه</div>'; return; }
+  let html = '<table><thead><tr><th>نام</th><th>تلفن</th><th>منطقه</th><th>تعداد</th><th>زمان</th></tr></thead><tbody>';
+  filtered.forEach(c => {
+    const v = c.village ? `<span class="badge-village">${c.village}</span>` : `<span class="badge">شهری</span>`;
+    html += `<tr><td>${c.name}</td><td>${c.phone}</td><td>${v}</td><td>${c.packages.length}</td><td>${c.time}</td></tr>`;
   });
   html += '</tbody></table>';
   box.innerHTML = html;
+}
+
+function renderVillageStats() {
+  const box = document.getElementById('villageStats');
+  let html = '';
+  const cityCount = allCustomers.filter(c => !c.village).reduce((s, c) => s + c.packages.length, 0);
+  html += `<div class="stat-row"><span>🏙️ شهری</span><span><b>${cityCount}</b> بسته</span></div>`;
+  VILLAGES.forEach(v => {
+    const count = allCustomers.filter(c => c.village === v).reduce((s, c) => s + c.packages.length, 0);
+    html += `<div class="stat-row"><span>📍 ${v}</span><span><b>${count}</b> بسته</span></div>`;
+  });
+  box.innerHTML = html;
+}
+
+function initMonthSelect() {
+  const sel = document.getElementById('monthSelect');
+  const months = new Set();
+  allCustomers.forEach(c => months.add(getMonthKey(c.timestamp)));
+  // همیشه ماه جاری هم اضافه باشه
+  months.add(getMonthKey(Date.now()));
+  const sorted = Array.from(months).sort().reverse();
+  sel.innerHTML = '';
+  sorted.forEach(m => {
+    const opt = document.createElement('option');
+    opt.value = m;
+    opt.textContent = getMonthLabel(m);
+    sel.appendChild(opt);
+  });
+}
+
+function renderMonthlyStats() {
+  const sel = document.getElementById('monthSelect');
+  const key = sel.value;
+  const box = document.getElementById('monthlyStats');
+  if (!key) { box.innerHTML = '<div class="empty-msg">ماهی ثبت نشده</div>'; return; }
+
+  const monthly = allCustomers.filter(c => getMonthKey(c.timestamp) === key);
+  const totalPkgs = monthly.reduce((s, c) => s + c.packages.length, 0);
+  const cityPkgs = monthly.filter(c => !c.village).reduce((s, c) => s + c.packages.length, 0);
+
+  let html = `<div class="stat-total">📦 کل بسته‌های ${getMonthLabel(key)}: <b>${totalPkgs}</b> بسته (${monthly.length} مشتری)</div>`;
+  html += `<div class="stat-row"><span>🏙️ شهری</span><span><b>${cityPkgs}</b> بسته</span></div>`;
+  VILLAGES.forEach(v => {
+    const count = monthly.filter(c => c.village === v).reduce((s, c) => s + c.packages.length, 0);
+    html += `<div class="stat-row"><span>📍 ${v}</span><span><b>${count}</b> بسته</span></div>`;
+  });
+  box.innerHTML = html;
+}
+
+function exportMonthlyCSV() {
+  const sel = document.getElementById('monthSelect');
+  const key = sel.value;
+  if (!key) { alert("ماهی انتخاب نشده!"); return; }
+  const monthly = allCustomers.filter(c => getMonthKey(c.timestamp) === key);
+  if (monthly.length === 0) { alert("برای این ماه اطلاعاتی نیست!"); return; }
+
+  let csv = `\uFEFFآمار ماه ${getMonthLabel(key)}\n`;
+  csv += "منطقه,تعداد بسته,تعداد مشتری\n";
+  const cityPkgs = monthly.filter(c => !c.village).reduce((s, c) => s + c.packages.length, 0);
+  const cityCustomers = monthly.filter(c => !c.village).length;
+  csv += `شهری,${cityPkgs},${cityCustomers}\n`;
+  VILLAGES.forEach(v => {
+    const pk = monthly.filter(c => c.village === v).reduce((s, c) => s + c.packages.length, 0);
+    const ct = monthly.filter(c => c.village === v).length;
+    csv += `${v},${pk},${ct}\n`;
+  });
+  const total = monthly.reduce((s, c) => s + c.packages.length, 0);
+  csv += `مجموع کل,${total},${monthly.length}\n`;
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `آمار_${getMonthLabel(key)}.csv`;
+  link.click();
 }
 
 function searchData() {
@@ -270,13 +413,15 @@ function searchData() {
   const results = allCustomers.filter(c =>
     c.name.includes(q) ||
     c.phone.includes(q) ||
+    (c.village && c.village.includes(q)) ||
     c.packages.some(p => p.includes(q))
   );
-  if (results.length === 0) { box.innerHTML = '<p style="color:#dc2626">نتیجه‌ای پیدا نشد</p>'; return; }
+  if (results.length === 0) { box.innerHTML = '<div class="empty-msg">نتیجه‌ای پیدا نشد</div>'; return; }
   let html = '';
   results.forEach(c => {
     html += `<div class="card" style="background:#f8fafc">
-      <b>${c.name}</b> <span class="badge">${c.phone}</span><br>
+      <b>${c.name}</b> <span class="badge">${c.phone}</span>
+      ${c.village ? `<span class="badge-village">${c.village}</span>` : `<span class="badge">شهری</span>`}<br>
       <small>${c.time}</small><br>
       <div style="margin:6px 0">بسته‌ها: ${c.packages.map(p=>`<span class="badge">${p}</span>`).join(' ')}</div>
       <img src="${c.signature}" style="max-width:100%; border:1px solid #ddd; border-radius:8px;" alt="امضا">
@@ -287,9 +432,9 @@ function searchData() {
 
 function exportCSV() {
   if (allCustomers.length === 0) { alert("لیست خالیه!"); return; }
-  let csv = "\uFEFFنام مشتری,شماره تلفن,کدهای رهگیری,زمان\n";
+  let csv = "\uFEFFنام مشتری,شماره تلفن,منطقه,کدهای رهگیری,زمان\n";
   allCustomers.forEach(c => {
-    csv += `"${c.name}","${c.phone}","${c.packages.join(' | ')}","${c.time}"\n`;
+    csv += `"${c.name}","${c.phone}","${c.village || 'شهری'}","${c.packages.join(' | ')}","${c.time}"\n`;
   });
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
@@ -303,6 +448,9 @@ function clearAll() {
     allCustomers = [];
     localStorage.setItem('tahvilyarData', '[]');
     renderAll();
+    renderVillageStats();
+    initMonthSelect();
+    renderMonthlyStats();
   }
 }
 
@@ -329,6 +477,9 @@ function initFirebase() {
         allCustomers.sort((a,b)=>b.timestamp-a.timestamp);
         localStorage.setItem('tahvilyarData', JSON.stringify(allCustomers));
         renderAll();
+        renderVillageStats();
+        initMonthSelect();
+        renderMonthlyStats();
       }).catch(console.error);
     };
     document.body.appendChild(s2);
@@ -337,7 +488,10 @@ function initFirebase() {
 }
 
 initFirebase();
+initMonthSelect();
+renderMonthlyStats();
 renderAll();
+renderVillageStats();
 </script>
 </body>
 </html>
