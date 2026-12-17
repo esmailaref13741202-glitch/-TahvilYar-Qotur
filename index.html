@@ -28,6 +28,19 @@
   .tabs button.active { background:var(--primary); }
   .tabs button:not(.active) { background:#e2e8f0; color:#475569; }
 
+  /* باکس خلاصه بالای صفحه */
+  .summary-box { position:sticky; top:0; z-index:50; background:#fff; border-radius:12px; padding:10px; margin-bottom:10px; box-shadow:0 4px 12px rgba(15,23,42,.12); }
+  .summary-row { display:flex; gap:6px; text-align:center; }
+  .summary-item { flex:1; padding:6px 2px; border-radius:8px; }
+  .summary-item .num { font-size:20px; font-weight:bold; }
+  .summary-item .lbl { font-size:10px; color:var(--muted); }
+  .summary-total { background:#eff6ff; color:#1e40af; }
+  .summary-done { background:#dcfce7; color:#166534; }
+  .summary-pending { background:#fef3c7; color:#92400e; }
+  .summary-controls { display:flex; gap:6px; margin-top:6px; }
+  .summary-controls select { margin:0; padding:8px; font-size:13px; }
+  .summary-controls button { margin:0; padding:8px 10px; font-size:12px; width:auto; }
+
   .group-box { border:1px solid var(--border); border-radius:10px; margin:8px 0; overflow:hidden; background:#f8fafc; }
   .group-header { padding:10px 12px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; background:#f8fafc; }
   .group-header .title { font-weight:bold; font-size:14px; color:var(--primary); }
@@ -52,6 +65,7 @@
 
   .stat-row { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed var(--border); font-size:14px; }
   .stat-total { font-weight:bold; color:var(--primary); background:#eff6ff; padding:8px; border-radius:8px; margin-top:6px; font-size:14px; }
+
   .modal { position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; padding:15px; z-index:1000; }
   .modal-content { background:#fff; border-radius:14px; padding:16px; width:100%; max-width:420px; max-height:90vh; overflow-y:auto; }
   #signaturePad { border:2px dashed #94a3b8; border-radius:12px; width:100%; height:160px; background:#fff; touch-action:none; }
@@ -65,6 +79,28 @@
   <h1>📦 تحویل‌یار پست</h1>
   <p>مدیریت ساده گروه‌های پستی</p>
 </header>
+
+<!-- باکس خلاصه همیشه‌نمایان -->
+<div class="summary-box">
+  <div class="summary-row">
+    <div class="summary-item summary-total">
+      <div class="num" id="sumTotal">0</div>
+      <div class="lbl">📦 کل</div>
+    </div>
+    <div class="summary-item summary-done">
+      <div class="num" id="sumDone">0</div>
+      <div class="lbl">✅ تحویل‌شده</div>
+    </div>
+    <div class="summary-item summary-pending">
+      <div class="num" id="sumPending">0</div>
+      <div class="lbl">⏳ مانده</div>
+    </div>
+  </div>
+  <div class="summary-controls">
+    <select id="summaryCategoryFilter" onchange="updateSummary()"></select>
+    <button class="purple" onclick="showPendingList()">📋 مانده‌ها</button>
+  </div>
+</div>
 
 <div id="delivererStatus" style="text-align:center; font-size:11px; color:#64748b; margin-bottom:8px;"></div>
 
@@ -95,8 +131,15 @@
   <button class="green hidden" id="bulkDeliverBtn" onclick="openBulkSignModal()" style="margin-top:8px;">✍️ تحویل موارد انتخاب‌شده</button>
 </div>
 
+<!-- آمار ماهانه -->
 <div class="card">
-  <h3>📊 آمار به تفکیک دسته</h3>
+  <h3>📅 آمار ماهانه (شمسی)</h3>
+  <select id="monthSelect" onchange="renderMonthlyStats()"></select>
+  <div id="monthlyStats" style="font-size:14px; margin-top:8px;"></div>
+</div>
+
+<div class="card">
+  <h3>📊 آمار کل به تفکیک دسته</h3>
   <div id="statsContainer" style="font-size:14px"></div>
 </div>
 
@@ -201,11 +244,8 @@ function saveAll() {
 
 function updateDelivererStatus() {
   var el = document.getElementById('delivererStatus');
-  if (delivererName) {
-    el.textContent = '👤 تحویل‌دهنده: ' + delivererName;
-  } else {
-    el.textContent = '👤 نام تحویل‌دهنده تنظیم نشده (از دکمه تنظیمات پایین صفحه)';
-  }
+  if (delivererName) el.textContent = '👤 تحویل‌دهنده: ' + delivererName;
+  else el.textContent = '👤 نام تحویل‌دهنده تنظیم نشده (از دکمه تنظیمات پایین صفحه)';
 }
 
 function toPersianDate(ts) {
@@ -228,6 +268,15 @@ function getDateLabel(ts) {
   var p = toPersianDate(ts);
   return p.day + ' ' + PERSIAN_MONTHS[p.month-1] + ' ' + p.year;
 }
+function getMonthKey(ts) {
+  var p = toPersianDate(ts);
+  return p.year + '-' + (p.month < 10 ? '0' + p.month : p.month);
+}
+function getMonthLabel(key) {
+  var parts = key.split('-');
+  var m = parseInt(parts[1]);
+  return PERSIAN_MONTHS[m-1] + ' ' + parts[0];
+}
 
 function initCategorySelect() {
   var sel = document.getElementById('categorySelect');
@@ -242,6 +291,15 @@ function initCategorySelect() {
   addNewOpt.value = 'new';
   addNewOpt.textContent = '➕ افزودن دسته جدید';
   sel.appendChild(addNewOpt);
+
+  var sumSel = document.getElementById('summaryCategoryFilter');
+  sumSel.innerHTML = '<option value="">همه دسته‌ها</option>';
+  for (var j = 0; j < categories.length; j++) {
+    var o = document.createElement('option');
+    o.value = j;
+    o.textContent = categories[j].emoji + ' ' + categories[j].name;
+    sumSel.appendChild(o);
+  }
 }
 
 document.getElementById('categorySelect').onchange = function() {
@@ -254,7 +312,6 @@ function addGroup() {
   try {
     var catVal = document.getElementById('categorySelect').value;
     var namesText = document.getElementById('namesInput').value;
-
     if (!namesText || namesText.trim() === '') { alert("اسمی وارد نکردی!"); return; }
 
     var catIdx;
@@ -279,7 +336,6 @@ function addGroup() {
     if (names.length === 0) { alert("اسم معتبری پیدا نشد!"); return; }
 
     var newGroupId = 'g' + Date.now() + Math.floor(Math.random()*1000);
-
     groups.unshift({
       id: newGroupId,
       categoryIdx: catIdx,
@@ -310,7 +366,6 @@ function addGroup() {
     alert("✅ گروه با " + names.length + " اسم ثبت شد.");
   } catch (err) {
     alert("خطا در ثبت گروه: " + err.message);
-    console.error(err);
   }
 }
 
@@ -319,6 +374,62 @@ function renderAll() {
   renderStats();
   searchData();
   updateDelivererStatus();
+  updateSummary();
+  initMonthSelect();
+  renderMonthlyStats();
+}
+
+function updateSummary() {
+  var filterVal = document.getElementById('summaryCategoryFilter').value;
+  var list = customers;
+
+  if (filterVal !== '') {
+    var catIdx = parseInt(filterVal);
+    list = list.filter(function(c){
+      var g = groups.find(function(x){ return x.id === c.groupId; });
+      return g && g.categoryIdx === catIdx;
+    });
+  }
+
+  var total = list.length;
+  var done = list.filter(function(c){ return c.delivered; }).length;
+  var pending = total - done;
+
+  document.getElementById('sumTotal').textContent = total;
+  document.getElementById('sumDone').textContent = done;
+  document.getElementById('sumPending').textContent = pending;
+}
+
+function showPendingList() {
+  var filterVal = document.getElementById('summaryCategoryFilter').value;
+  var catIdx = filterVal === '' ? null : parseInt(filterVal);
+  var list = customers.filter(function(c){
+    if (c.delivered) return false;
+    if (catIdx !== null) {
+      var g = groups.find(function(x){ return x.id === c.groupId; });
+      return g && g.categoryIdx === catIdx;
+    }
+    return true;
+  });
+
+  if (list.length === 0) { alert("هیچ بسته مانده‌ای نیست!"); return; }
+
+  var catLabel = catIdx !== null ? categories[catIdx].emoji + ' ' + categories[catIdx].name : 'همه دسته‌ها';
+  var html = '<div class="modal" onclick="this.remove()"><div class="modal-content">'
+    + '<h3>⏳ مانده‌های ' + catLabel + ' (' + list.length + ')</h3>';
+
+  for (var i = 0; i < list.length; i++) {
+    var c = list[i];
+    var g = groups.find(function(x){ return x.id === c.groupId; });
+    var cat = g ? categories[g.categoryIdx] : { emoji: '📌', name: 'نامشخص' };
+    html += '<div style="background:#f8fafc; padding:8px; border-radius:8px; margin:6px 0; display:flex; justify-content:space-between; align-items:center; font-size:14px;">'
+      + '<div><b>' + c.name + '</b><br><span style="font-size:11px; color:#64748b;">' + cat.emoji + ' ' + cat.name + (g ? ' - ' + g.dateLabel : '') + '</span></div>'
+      + '<button class="green" style="width:auto; padding:5px 10px; margin:0; font-size:12px;" onclick="this.closest(\'.modal\').remove(); openSignModal(\'' + c.id + '\')">✍️ تحویل</button>'
+      + '</div>';
+  }
+  html += '<button class="gray" onclick="this.closest(\'.modal\').remove()">بستن</button>'
+    + '</div></div>';
+  document.body.insertAdjacentHTML('beforeend', html);
 }
 
 function switchGroupTab(tab) {
@@ -337,7 +448,6 @@ function renderGroups() {
   var container = document.getElementById('groupsContainer');
   var list = groups;
   if (currentGroupTab === 'unsent') list = list.filter(function(g){ return !g.sentToRubika; });
-
   if (list.length === 0) { container.innerHTML = '<div class="empty-msg">گروهی نیست</div>'; return; }
 
   var html = '';
@@ -347,7 +457,6 @@ function renderGroups() {
     var gc = customers.filter(function(c){ return c.groupId === g.id; });
     var pending = gc.filter(function(c){ return !c.delivered; }).length;
     var isOpen = openGroups[g.id] ? ' open' : '';
-
     var namesText = gc.map(function(c){ return c.name; }).join('\n');
 
     var statusBadge = g.sentToRubika
@@ -356,10 +465,8 @@ function renderGroups() {
 
     html += '<div class="group-box' + isOpen + '">'
       + '<div class="group-header" onclick="toggleGroup(\'' + g.id + '\')">'
-      + '<div>'
-      + '<div class="title">' + cat.emoji + ' ' + cat.name + ' - ' + g.dateLabel + '</div>'
-      + '<div class="meta">⏳ مانده: ' + pending + ' از ' + gc.length + ' ' + statusBadge + '</div>'
-      + '</div>'
+      + '<div><div class="title">' + cat.emoji + ' ' + cat.name + ' - ' + g.dateLabel + '</div>'
+      + '<div class="meta">⏳ مانده: ' + pending + ' از ' + gc.length + ' ' + statusBadge + '</div></div>'
       + '<div class="arrow">▼</div>'
       + '</div>'
       + '<div class="group-body">'
@@ -370,8 +477,7 @@ function renderGroups() {
           ? '<button class="gray" onclick="unmarkSent(\'' + g.id + '\')">↩️ برگرداندن</button>'
           : '<button class="orange" onclick="markSent(\'' + g.id + '\')">✅ ارسال شد</button>')
       + '<button class="red" onclick="deleteGroup(\'' + g.id + '\')">🗑️ حذف گروه</button>'
-      + '</div>'
-      + '</div></div>';
+      + '</div></div></div>';
   }
   container.innerHTML = html;
 }
@@ -455,15 +561,8 @@ function searchData() {
     var c = results[i];
     var g = groups.find(function(x){ return x.id === c.groupId; });
     var cat = g ? categories[g.categoryIdx] : { emoji: '📌', name: 'نامشخص' };
-
-    var badge = c.delivered
-      ? '<span class="sent-badge">تحویل شده</span>'
-      : '<span class="pending-badge">مانده</span>';
-
-    var delivererInfo = '';
-    if (c.delivered && c.deliveredBy) {
-      delivererInfo = ' | تحویل‌دهنده: ' + c.deliveredBy;
-    }
+    var badge = c.delivered ? '<span class="sent-badge">تحویل شده</span>' : '<span class="pending-badge">مانده</span>';
+    var delivererInfo = (c.delivered && c.deliveredBy) ? ' | تحویل‌دهنده: ' + c.deliveredBy : '';
 
     if (!c.delivered) pendingCount++;
     if (selectedSearchIds[c.id]) selectedCount++;
@@ -518,7 +617,6 @@ function openSignModal(customerId) {
 function openBulkSignModal() {
   var ids = Object.keys(selectedSearchIds);
   if (ids.length === 0) { alert("اول مواردی که می‌خوای تحویل بدی رو تیک بزن!"); return; }
-
   bulkDeliverIds = ids;
   currentDeliverId = null;
 
@@ -630,6 +728,57 @@ function renderStats() {
   });
 
   container.innerHTML = html;
+}
+
+// ------ آمار ماهانه ------
+function initMonthSelect() {
+  var sel = document.getElementById('monthSelect');
+  var months = {};
+  customers.forEach(function(c){
+    if (c.delivered && c.deliverTimestamp) {
+      var key = getMonthKey(c.deliverTimestamp);
+      months[key] = true;
+    }
+  });
+  months[getMonthKey(Date.now())] = true;
+
+  var keys = Object.keys(months).sort().reverse();
+  sel.innerHTML = '';
+  for (var i = 0; i < keys.length; i++) {
+    var opt = document.createElement('option');
+    opt.value = keys[i];
+    opt.textContent = getMonthLabel(keys[i]);
+    sel.appendChild(opt);
+  }
+}
+
+function renderMonthlyStats() {
+  var key = document.getElementById('monthSelect').value;
+  var box = document.getElementById('monthlyStats');
+  if (!key) { box.innerHTML = '<div class="empty-msg">ماهی ثبت نشده</div>'; return; }
+
+  var monthly = customers.filter(function(c){
+    return c.delivered && c.deliverTimestamp && getMonthKey(c.deliverTimestamp) === key;
+  });
+
+  var total = monthly.length;
+  var byCat = {};
+  monthly.forEach(function(c){
+    var g = groups.find(function(x){ return x.id === c.groupId; });
+    if (!g) return;
+    var catIdx = g.categoryIdx;
+    if (!byCat[catIdx]) byCat[catIdx] = 0;
+    byCat[catIdx]++;
+  });
+
+  var html = '<div class="stat-total">✅ تحویل‌شده‌های ' + getMonthLabel(key) + ': ' + total + ' بسته</div>';
+  Object.keys(byCat).forEach(function(catIdx){
+    var cat = categories[catIdx];
+    if (!cat) return;
+    html += '<div class="stat-row"><span>' + cat.emoji + ' ' + cat.name + '</span><span><b>' + byCat[catIdx] + '</b> بسته</span></div>';
+  });
+
+  box.innerHTML = html;
 }
 
 function askAdmin(action) {
