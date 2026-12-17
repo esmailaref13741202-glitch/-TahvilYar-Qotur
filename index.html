@@ -24,11 +24,16 @@
   .green { background:var(--success); } .red { background:var(--danger); } .orange { background:var(--warning); } .gray { background:var(--muted); } .purple { background:#7c3aed; }
   .row { display:flex; gap:8px; } .row > * { flex:1; }
   .hidden { display:none !important; }
-  .package-item { background:#f8fafc; border:1px solid #e2e8f0; padding:10px; border-radius:10px; margin:8px 0; }
-  .package-item .code { font-weight:bold; direction:ltr; font-size:14px; word-break:break-all; }
-  .package-item .date { font-size:11px; color:var(--muted); margin-top:2px; }
-  .package-item .actions { margin-top:6px; display:flex; gap:6px; }
+  .package-item { background:#f8fafc; border:1px solid #e2e8f0; padding:10px; border-radius:10px; margin:8px 0; display:flex; flex-direction:column; gap:6px; }
+  .package-item .code, .search-result-item .info .code {
+    font-weight:bold; direction:ltr; font-size:13px; word-break:break-all; white-space:normal;
+    line-height:1.6; display:block; text-align:left; color:#0f172a;
+    background:#f1f5f9; padding:6px 8px; border-radius:6px; margin:4px 0; font-family:monospace;
+  }
+  .package-item .date { font-size:11px; color:var(--muted); }
+  .package-item .actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
   .package-item .actions button { width:auto; padding:6px 12px; margin:0; font-size:13px; }
+  .edit-btn { background:#7c3aed; color:#fff; border:none; font-weight:bold; cursor:pointer; width:auto; padding:4px 10px; font-size:11px; border-radius:6px; }
   #signaturePad { border:2px dashed #94a3b8; border-radius:12px; width:100%; height:180px; background:#fff; touch-action:none; }
   table { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
   th, td { border:1px solid var(--border); padding:7px; text-align:center; }
@@ -52,8 +57,10 @@
   #signatureImagePreview { max-width:100%; border-radius:10px; margin-top:8px; border:1px solid var(--border); display:none; }
   .search-result-item { background:#f8fafc; border:1px solid #e2e8f0; padding:10px; border-radius:10px; margin:8px 0; display:flex; justify-content:space-between; align-items:center; }
   .search-result-item .info { flex:1; }
-  .search-result-item .info .code { font-weight:bold; direction:ltr; font-size:13px; word-break:break-all; }
   .search-result-item .actions button { width:auto; padding:6px 10px; margin:2px; font-size:12px; }
+  textarea#bulkInput, input#trackingCode {
+    direction:ltr; text-align:left; font-size:14px; font-family:monospace; letter-spacing:0.5px;
+  }
 </style>
 </head>
 <body>
@@ -81,18 +88,19 @@
   <textarea id="bulkInput" placeholder="کدهای رهگیری رو اینجا پیست کن (هر خط یک کد یا با فاصله/کاما)"></textarea>
   <button class="green" onclick="bulkImport()">➕ افزودن کدها</button>
   <div class="row">
-    <button class="purple" onclick="document.getElementById('screenshotInput').click()">🖼️ اسکرین‌شات</button>
+    <button class="purple" onclick="document.getElementById('screenshotInput').click()">🖼️ اسکرین‌شات‌ها (چندتایی)</button>
     <button class="gray" onclick="pasteFromClipboard()">📋 پیست از کلیپ‌بورد</button>
   </div>
-  <input type="file" id="screenshotInput" accept="image/*" class="hidden" onchange="importFromScreenshot(event)">
+  <input type="file" id="screenshotInput" accept="image/*" multiple class="hidden" onchange="importFromScreenshots(event)">
+  <div id="ocrProgress" style="text-align:center; font-size:13px; color:#1e40af; margin:8px 0;"></div>
   <div id="screenshotResults"></div>
 </div>
 
 <!-- جستجو -->
-<div class="card">
+<div class="card" id="searchCard">
   <h3>🔍 جستجو و تحویل</h3>
   <div class="search-box">
-    <input type="text" id="searchInput" placeholder="کد رهگیری / نام / تلفن">
+    <input type="text" id="searchInput" placeholder="کد رهگیری / نام / تلفن" oninput="searchData()">
     <button onclick="searchData()">جستجو</button>
   </div>
   <div id="searchResults"></div>
@@ -130,6 +138,12 @@
   <select id="monthSelect" onchange="renderMonthlyStats()"></select>
   <div id="monthlyStats"></div>
   <button onclick="askAdmin('monthlyCsv')" style="margin-top:10px;">📤 خروجی آمار این ماه</button>
+</div>
+
+<!-- آمار کلی روستاها -->
+<div class="card">
+  <h3>📍 آمار کل روستاها (تحویل‌شده)</h3>
+  <div id="villageStats" style="font-size:14px"></div>
 </div>
 
 <!-- دکمه‌های مدیر -->
@@ -181,16 +195,36 @@ function askAdmin(action){
   }
 }
 
+// ------ فیلتر هوشمند کد رهگیری ------
+function extractTrackingCodes(text) {
+  const allNumbers = text.match(/\d{12,25}/g) || [];
+  return allNumbers.filter(num => {
+    if (num.length === 11 && num.startsWith('09')) return false;
+    if (num.length === 10) return false;
+    if (num.length === 12 && num.startsWith('989')) return false;
+    if (num.length === 13 && (num.startsWith('09') || num.startsWith('989'))) return false;
+    if (num.length === 13 && !num.startsWith('0')) return false;
+    if (num.length === 14 && !num.startsWith('0')) return false;
+    if (num.length >= 19 && num.length <= 24) return true;
+    if ((num.length === 13 || num.length === 14) && num.startsWith('0')) return true;
+    return true;
+  });
+}
+
 // ------ وارد کردن دسته‌جمعی ------
 function bulkImport() {
   const text = document.getElementById('bulkInput').value;
   if (!text.trim()) { alert("کدی وارد نکردی!"); return; }
+
   const name = document.getElementById('bulkName').value.trim();
   const phone = document.getElementById('bulkPhone').value.trim();
   const village = document.getElementById('bulkVillage').value;
 
-  const codes = text.match(/\d{8,25}/g) || [];
-  if (codes.length === 0) { alert("کد معتبری پیدا نشد!"); return; }
+  const codes = extractTrackingCodes(text);
+  if (codes.length === 0) {
+    alert("کد رهگیری معتبری پیدا نشد!\nکدهای پستی باید بین ۱۲ تا ۲۵ رقم باشن.");
+    return;
+  }
 
   let added = 0, duplicates = 0;
   const seenInBatch = new Set();
@@ -232,21 +266,49 @@ async function pasteFromClipboard() {
   } catch (err) { alert("دسترسی به کلیپ‌بورد داده نشد."); }
 }
 
-async function importFromScreenshot(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = async (e) => {
+// ------ OCR از چند اسکرین‌شات ------
+async function importFromScreenshots(event) {
+  const files = Array.from(event.target.files);
+  if (files.length === 0) return;
+
+  const progressBox = document.getElementById('ocrProgress');
+  const bulkInput = document.getElementById('bulkInput');
+  let allCodes = [];
+  let processed = 0;
+
+  for (const file of files) {
+    processed++;
+    progressBox.innerText = `⏳ در حال پردازش عکس ${processed} از ${files.length}...`;
+
     try {
-      const result = await Tesseract.recognize(e.target.result, 'eng');
-      const codes = result.data.text.match(/\d{19,22}/g) || [];
-      if (codes.length === 0) { alert("کدی در اسکرین‌شات پیدا نشد."); return; }
-      document.getElementById('bulkInput').value += "\n" + codes.join("\n");
-      alert(`✅ ${codes.length} کد پیدا شد. حالا روی «افزودن کدها» بزن.`);
-    } catch (err) { alert("خطا در OCR: " + err.message); }
-  };
-  reader.readAsDataURL(file);
+      const dataUrl = await fileToDataUrl(file);
+      const result = await Tesseract.recognize(dataUrl, 'eng');
+      const codes = extractTrackingCodes(result.data.text);
+      allCodes = allCodes.concat(codes);
+    } catch (err) {
+      console.error("خطا در عکس:", file.name, err);
+    }
+  }
+
+  const uniqueCodes = [...new Set(allCodes)];
+
+  if (uniqueCodes.length === 0) {
+    progressBox.innerText = "❌ هیچ کد معتبری در عکس‌ها پیدا نشد.";
+    return;
+  }
+
+  bulkInput.value = uniqueCodes.join("\n");
+  progressBox.innerText = `✅ ${uniqueCodes.length} کد یکتا از ${files.length} عکس پیدا شد. حالا روی «افزودن کدها» بزن.`;
   event.target.value = '';
+}
+
+function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = e => resolve(e.target.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
 }
 
 // ------ جستجو ------
@@ -254,25 +316,44 @@ function searchData() {
   const q = document.getElementById('searchInput').value.trim();
   const box = document.getElementById('searchResults');
   if (!q) { box.innerHTML = ''; return; }
+
   const results = allCustomers.filter(c =>
     c.code.includes(q) || (c.name && c.name.includes(q)) || (c.phone && c.phone.includes(q))
   );
+
   if (results.length === 0) { box.innerHTML = '<div class="empty-msg">نتیجه‌ای پیدا نشد</div>'; return; }
+
+  results.sort((a, b) => {
+    if (a.status === 'pending' && b.status !== 'pending') return -1;
+    if (a.status !== 'pending' && b.status === 'pending') return 1;
+    return b.timestamp - a.timestamp;
+  });
+
   let html = '';
   results.forEach(c => {
-    const statusBadge = c.status === 'delivered' ? '<span class="badge badge-done">تحویل شده</span>' : '<span class="badge badge-pending">مانده</span>';
-    html += `<div class="search-result-item">
+    const statusBadge = c.status === 'delivered'
+      ? '<span class="badge badge-done">تحویل شده</span>'
+      : '<span class="badge badge-pending">مانده</span>';
+    const dateStr = new Date(c.timestamp).toLocaleString('fa-IR');
+
+    html += `<div class="search-result-item" style="${results.length === 1 ? 'border:2px solid #16a34a; background:#f0fdf4;' : ''}">
       <div class="info">
         <div class="code">${c.code}</div>
+        <div class="date" style="font-size:11px; color:#64748b;">📅 ورود: ${dateStr}</div>
         <div>${c.name || '---'} | ${c.phone || '---'}</div>
         <div>${statusBadge} ${c.village ? '<span class="badge-village">'+c.village+'</span>' : '<span class="badge">شهری</span>'}</div>
       </div>
       <div class="actions">
-        ${c.status === 'pending' ? `<button class="green" onclick="openSignModal('${c.id}')">✍️ تحویل</button>` : `<button class="gray" onclick="showSignature('${c.id}')">👁️ امضا</button>`}
+        <button class="edit-btn" onclick="editCode('${c.id}')">✏️ ویرایش کد</button>
+        ${c.status === 'pending'
+          ? `<button class="green" onclick="openSignModal('${c.id}')">✍️ تحویل</button>`
+          : `<button class="gray" onclick="showSignature('${c.id}')">👁️ امضا</button>`}
       </div>
     </div>`;
   });
   box.innerHTML = html;
+
+  document.getElementById('searchCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // ------ تب‌ها ------
@@ -305,6 +386,7 @@ function renderList() {
         <div>${c.village ? '<span class="badge-village">'+c.village+'</span>' : '<span class="badge">شهری</span>'}</div>
       </div>
       <div class="actions">
+        <button class="edit-btn" onclick="editCode('${c.id}')">✏️ ویرایش کد</button>
         ${c.status === 'pending'
           ? `<button class="green" onclick="openSignModal('${c.id}')">✍️ تحویل</button>`
           : `<button class="gray" onclick="showSignature('${c.id}')">👁️ امضا</button>`}
@@ -320,6 +402,44 @@ function renderAll() {
   renderVillageStats();
   initMonthSelect();
   renderMonthlyStats();
+}
+
+// ------ ویرایش کد (فقط مدیر) ------
+function editCode(id) {
+  const pass = prompt("🔐 رمز مدیر را برای ویرایش کد وارد کنید:");
+  if (pass !== ADMIN_PASSWORD) {
+    if (pass !== null) alert("❌ رمز اشتباه است! دسترسی ندارید.");
+    return;
+  }
+
+  const c = allCustomers.find(x => x.id === id);
+  if (!c) { alert("بسته پیدا نشد!"); return; }
+
+  const newCode = prompt("کد رهگیری جدید را وارد کنید:\n(کد قبلی: " + c.code + ")", c.code);
+  if (newCode === null) return;
+  const trimmed = newCode.trim();
+
+  if (!trimmed) { alert("کد نمی‌تونه خالی باشه!"); return; }
+  if (trimmed.length < 12 || trimmed.length > 25) {
+    alert("کد باید بین ۱۲ تا ۲۵ رقم باشه!");
+    return;
+  }
+  if (!/^\d+$/.test(trimmed)) {
+    alert("کد باید فقط شامل اعداد باشه!");
+    return;
+  }
+  if (trimmed === c.code) { return; }
+
+  if (allCustomers.some(x => x.code === trimmed && x.id !== id)) {
+    alert("⚠️ این کد قبلاً برای بسته دیگه‌ای ثبت شده!");
+    return;
+  }
+
+  c.code = trimmed;
+  localStorage.setItem('tahvilyarData', JSON.stringify(allCustomers));
+  renderAll();
+  searchData();
+  alert("✅ کد با موفقیت ویرایش شد.");
 }
 
 // ------ آمار مانده ------
@@ -338,7 +458,7 @@ function renderPendingStats() {
   box.innerHTML = html;
 }
 
-// ------ آمار کلی روستاها (تحویل شده) ------
+// ------ آمار کلی روستاها ------
 function renderVillageStats() {
   const box = document.getElementById('villageStats');
   const delivered = allCustomers.filter(c => c.status === 'delivered');
@@ -420,115 +540,4 @@ function exportCSV() {
   });
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = 'tahvilyar_' + new Date().toISOString().slice(0,10) + '.csv';
-  link.click();
-}
-
-function clearAll() {
-  if (confirm("همه اطلاعات پاک بشه؟ (غیرقابل بازگشت)")) {
-    allCustomers = [];
-    localStorage.setItem('tahvilyarData', '[]');
-    renderAll();
-  }
-}
-
-// ------ مودال امضا ------
-function openSignModal(id) {
-  currentDeliverCode = id;
-  const c = allCustomers.find(x => x.id === id);
-  document.getElementById('signModalInfo').innerHTML = `
-    کد: <b style="direction:ltr; display:inline-block;">${c.code}</b><br>
-    نام: ${c.name || '---'} | تلفن: ${c.phone || '---'}
-  `;
-  document.getElementById('signModal').classList.remove('hidden');
-  setTimeout(() => { resizeCanvas(); clearSignature(); }, 100);
-}
-
-function closeSignModal() {
-  document.getElementById('signModal').classList.add('hidden');
-  currentDeliverCode = null;
-  clearSignature();
-}
-
-function confirmDelivery() {
-  const signature = getSignatureData();
-  if (!signature) { alert("لطفاً امضا بگیر یا عکس بگیر!"); return; }
-  const c = allCustomers.find(x => x.id === currentDeliverCode);
-  if (!c) { alert("خطا!"); return; }
-  if (c.status === 'delivered') { alert("⚠️ این بسته قبلاً تحویل داده شده!"); closeSignModal(); return; }
-  c.status = 'delivered';
-  c.signature = signature;
-  c.deliverTime = new Date().toLocaleString('fa-IR');
-  c.deliverTimestamp = Date.now();
-  localStorage.setItem('tahvilyarData', JSON.stringify(allCustomers));
-  closeSignModal();
-  renderAll();
-  alert("✅ تحویل ثبت شد!");
-}
-
-function showSignature(id) {
-  const c = allCustomers.find(x => x.id === id);
-  if (!c || !c.signature) return;
-  let html = `<div class="modal" onclick="this.remove()"><div class="modal-content"><h3>امضای ${c.name || c.code}</h3><img src="${c.signature}" style="width:100%; border-radius:8px;"><p>زمان تحویل: ${c.deliverTime}</p><button class="gray" onclick="this.closest('.modal').remove()">بستن</button></div></div>`;
-  document.body.insertAdjacentHTML('beforeend', html);
-}
-
-// ------ امضا ------
-const canvas = document.getElementById('signaturePad');
-const ctx = canvas.getContext('2d');
-let drawing = false, hasSignature = false;
-
-function resizeCanvas() {
-  const ratio = window.devicePixelRatio || 1;
-  const rect = canvas.getBoundingClientRect();
-  if (rect.width === 0) return;
-  canvas.width = rect.width * ratio;
-  canvas.height = rect.height * ratio;
-  ctx.scale(ratio, ratio);
-  ctx.lineWidth = 2.5;
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = '#111827';
-}
-window.addEventListener('resize', resizeCanvas);
-setTimeout(resizeCanvas, 300);
-
-function getPos(e) {
-  const rect = canvas.getBoundingClientRect();
-  const t = e.touches ? e.touches[0] : e;
-  return { x: t.clientX - rect.left, y: t.clientY - rect.top };
-}
-function startDraw(e) { e.preventDefault(); drawing = true; hasSignature = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
-function draw(e) { if (!drawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }
-function endDraw() { drawing = false; }
-
-canvas.addEventListener('mousedown', startDraw);
-canvas.addEventListener('mousemove', draw);
-canvas.addEventListener('mouseup', endDraw);
-canvas.addEventListener('touchstart', startDraw, { passive: false });
-canvas.addEventListener('touchmove', draw, { passive: false });
-canvas.addEventListener('touchend', endDraw);
-
-function clearSignature() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  hasSignature = false;
-  signatureImageData = '';
-  const p = document.getElementById('signatureImagePreview');
-  p.style.display = 'none'; p.src = '';
-}
-function getSignatureData() { if (signatureImageData) return signatureImageData; return hasSignature ? canvas.toDataURL('image/png') : ''; }
-function loadSignatureImage(event) { const file = event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = (e) => { signatureImageData = e.target.result; const p = document.getElementById('signatureImagePreview'); p.src = signatureImageData; p.style.display = 'block'; }; reader.readAsDataURL(file); }
-
-initFirebase();
-renderAll();
-
-function initFirebase() {
-  if (firebaseConfig.apiKey === "YOUR_API_KEY") {
-    document.getElementById('syncStatus').innerText = "⚠️ حالت آفلاین - اطلاعات روی گوشی ذخیره می‌شه";
-    document.getElementById('syncStatus').style.color = "#ea580c";
-    return;
-  }
-}
-</script>
-</body>
-</html>
+  link.href =
