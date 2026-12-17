@@ -40,7 +40,6 @@
   #signaturePad { border:2px dashed #94a3b8; border-radius:12px; width:100%; height:160px; background:#fff; touch-action:none; }
   .search-result-item { background:#f8fafc; border:1px solid var(--border); padding:10px; border-radius:10px; margin:8px 0; display:flex; justify-content:space-between; align-items:center; font-size:14px; }
   .search-result-item .actions button { width:auto; padding:6px 10px; margin:2px; font-size:12px; }
-  .edit-btn { background:#7c3aed; color:#fff; border:none; font-weight:bold; cursor:pointer; width:auto; padding:4px 8px; font-size:11px; border-radius:6px; }
   #signatureImagePreview { max-width:100%; border-radius:10px; margin-top:8px; border:1px solid var(--border); display:none; }
 </style>
 </head>
@@ -55,9 +54,11 @@
 <div class="card">
   <h3>➕ ثبت گروه جدید</h3>
   <select id="categorySelect"></select>
-  <input type="text" id="newCategoryInput" placeholder="نام دسته جدید (اختیاری)" class="hidden">
-  <input type="text" id="newCategoryEmoji" placeholder="ایموجی دسته (اختیاری)" class="hidden">
-  <textarea id="namesInput" placeholder="اسم‌ها رو اینجا پیست کن (هر خط یک اسم)"></textarea>
+  <div id="newCategoryFields" class="hidden">
+    <input type="text" id="newCategoryInput" placeholder="نام دسته جدید">
+    <input type="text" id="newCategoryEmoji" placeholder="ایموجی دسته (مثلاً 💳)">
+  </div>
+  <textarea id="namesInput" placeholder="اسم‌ها رو اینجا پیست کن (هر خط یک اسم، مثلاً: خلیل‌زاده ۶۵۲۱)"></textarea>
   <button class="green" onclick="addGroup()">➕ ثبت گروه</button>
 </div>
 
@@ -78,7 +79,7 @@
 <div class="card" id="searchCard">
   <h3>🔍 جستجو و تحویل</h3>
   <div class="row">
-    <input type="text" id="searchInput" placeholder="بخشی از اسم مشتری" oninput="searchData()" style="margin:0;">
+    <input type="text" id="searchInput" placeholder="بخشی از اسم یا عدد" oninput="searchData()" style="margin:0;">
     <button onclick="searchData()" style="width:auto; padding:10px 14px; margin:0;">جستجو</button>
   </div>
   <div id="searchResults"></div>
@@ -148,7 +149,6 @@ const DEFAULT_CATEGORIES = [
 let categories = JSON.parse(localStorage.getItem('tahvilyarCategories') || 'null') || DEFAULT_CATEGORIES;
 let groups = JSON.parse(localStorage.getItem('tahvilyarGroups') || '[]');
 let customers = JSON.parse(localStorage.getItem('tahvilyarCustomers') || '[]');
-// customers: { id, groupId, name, delivered, deliverTime, deliverTimestamp, signature }
 let currentGroupTab = 'unsent';
 let currentDeliverId = null;
 let signatureImageData = '';
@@ -185,7 +185,7 @@ function initCategorySelect() {
   sel.innerHTML = '';
   categories.forEach((c, i) => {
     const opt = document.createElement('option');
-    opt.value = i;
+    opt.value = String(i);
     opt.textContent = `${c.emoji} ${c.name}`;
     sel.appendChild(opt);
   });
@@ -198,28 +198,28 @@ function initCategorySelect() {
   filterSel.innerHTML = '<option value="">همه دسته‌ها</option>';
   categories.forEach((c, i) => {
     const opt = document.createElement('option');
-    opt.value = i;
+    opt.value = String(i);
     opt.textContent = `${c.emoji} ${c.name}`;
     filterSel.appendChild(opt);
   });
 }
 
 document.getElementById('categorySelect').addEventListener('change', function() {
+  const newFields = document.getElementById('newCategoryFields');
   if (this.value === 'new') {
-    document.getElementById('newCategoryInput').classList.remove('hidden');
-    document.getElementById('newCategoryEmoji').classList.remove('hidden');
+    newFields.classList.remove('hidden');
   } else {
-    document.getElementById('newCategoryInput').classList.add('hidden');
-    document.getElementById('newCategoryEmoji').classList.add('hidden');
+    newFields.classList.add('hidden');
   }
 });
 
 function addGroup() {
-  let catIdx = document.getElementById('categorySelect').value;
+  let catVal = document.getElementById('categorySelect').value;
   const text = document.getElementById('namesInput').value.trim();
   if (!text) { alert("اسمی وارد نکردی!"); return; }
 
-  if (catIdx === 'new') {
+  let catIdx;
+  if (catVal === 'new') {
     const newName = document.getElementById('newCategoryInput').value.trim();
     const newEmoji = document.getElementById('newCategoryEmoji').value.trim() || '📌';
     if (!newName) { alert("نام دسته جدید رو وارد کن!"); return; }
@@ -227,12 +227,12 @@ function addGroup() {
     catIdx = categories.length - 1;
     document.getElementById('newCategoryInput').value = '';
     document.getElementById('newCategoryEmoji').value = '';
-    document.getElementById('newCategoryInput').classList.add('hidden');
-    document.getElementById('newCategoryEmoji').classList.add('hidden');
+    document.getElementById('newCategoryFields').classList.add('hidden');
+    saveAll();
     initCategorySelect();
-    document.getElementById('categorySelect').value = catIdx;
+    document.getElementById('categorySelect').value = String(catIdx);
   } else {
-    catIdx = parseInt(catIdx);
+    catIdx = parseInt(catVal);
   }
 
   const names = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
@@ -302,8 +302,6 @@ function renderGroups() {
       namesText += c.name;
       if (idx < groupCustomers.length - 1) namesText += '\n';
     });
-
-    const copyText = `${cat.emoji} ${cat.name} - ${g.dateLabel}\n${namesText}`;
 
     html += `<div class="group-card">
       <div class="group-title">${cat.emoji} ${cat.name} - ${g.dateLabel} ${g.sentToRubika ? '<span class="sent-badge">✅ ارسال شد</span>' : ''}</div>
