@@ -154,11 +154,19 @@
   </div>
 </div>
 
-<!-- مودال امضا -->
+<!-- مودال امضا و تحویل -->
 <div id="signModal" class="modal hidden">
   <div class="modal-content">
-    <h3>✍️ امضای مشتری</h3>
+    <h3>✍️ تحویل و امضای مشتری</h3>
     <div id="signModalInfo" style="font-size:13px; margin-bottom:8px;"></div>
+
+    <label style="font-size:13px; font-weight:bold; display:block; margin-top:8px;">نام و نام خانوادگی تحویل‌گیرنده:</label>
+    <input type="text" id="deliverName" placeholder="نام تحویل‌گیرنده">
+
+    <label style="font-size:13px; font-weight:bold; display:block; margin-top:8px;">شماره تلفن تحویل‌گیرنده:</label>
+    <input type="tel" id="deliverPhone" placeholder="شماره تلفن تحویل‌گیرنده">
+
+    <label style="font-size:13px; font-weight:bold; display:block; margin-top:8px;">✍️ امضا:</label>
     <canvas id="signaturePad"></canvas>
     <button class="gray" onclick="clearSignature()">🧹 پاک کردن امضا</button>
     <div class="row" style="margin-top:8px;">
@@ -534,7 +542,7 @@ function exportMonthlyCSV() {
 
 function exportCSV() {
   if (allCustomers.length === 0) { alert("لیست خالیه!"); return; }
-  let csv = "\uFEFFکد رهگیری,نام,تلفن,منطقه,وضعیت,تاریخ ورود,زمان تحویل\n";
+  let csv = "\uFEFFکد رهگیری,نام تحویل‌گیرنده,تلفن تحویل‌گیرنده,منطقه,وضعیت,تاریخ ورود,زمان تحویل\n";
   allCustomers.forEach(c => {
     csv += `"${c.code}","${c.name}","${c.phone}","${c.village || 'شهری'}","${c.status === 'delivered' ? 'تحویل شده' : 'مانده'}","${new Date(c.timestamp).toLocaleString('fa-IR')}","${c.deliverTime || ''}"\n`;
   });
@@ -553,14 +561,15 @@ function clearAll() {
   }
 }
 
-// ------ مودال امضا ------
+// ------ مودال امضا و تحویل ------
 function openSignModal(id) {
   currentDeliverCode = id;
   const c = allCustomers.find(x => x.id === id);
   document.getElementById('signModalInfo').innerHTML = `
-    کد: <b style="direction:ltr; display:inline-block;">${c.code}</b><br>
-    نام: ${c.name || '---'} | تلفن: ${c.phone || '---'}
+    کد: <b style="direction:ltr; display:inline-block;">${c.code}</b>
   `;
+  document.getElementById('deliverName').value = c.name || '';
+  document.getElementById('deliverPhone').value = c.phone || '';
   document.getElementById('signModal').classList.remove('hidden');
   setTimeout(() => { resizeCanvas(); clearSignature(); }, 100);
 }
@@ -574,9 +583,20 @@ function closeSignModal() {
 function confirmDelivery() {
   const signature = getSignatureData();
   if (!signature) { alert("لطفاً امضا بگیر یا عکس بگیر!"); return; }
+
+  const deliverName = document.getElementById('deliverName').value.trim();
+  const deliverPhone = document.getElementById('deliverPhone').value.trim();
+  if (!deliverName || !deliverPhone) {
+    alert("نام و شماره تلفن تحویل‌گیرنده رو وارد کن!");
+    return;
+  }
+
   const c = allCustomers.find(x => x.id === currentDeliverCode);
   if (!c) { alert("خطا!"); return; }
   if (c.status === 'delivered') { alert("⚠️ این بسته قبلاً تحویل داده شده!"); closeSignModal(); return; }
+
+  c.name = deliverName;
+  c.phone = deliverPhone;
   c.status = 'delivered';
   c.signature = signature;
   c.deliverTime = new Date().toLocaleString('fa-IR');
@@ -590,7 +610,15 @@ function confirmDelivery() {
 function showSignature(id) {
   const c = allCustomers.find(x => x.id === id);
   if (!c || !c.signature) return;
-  let html = `<div class="modal" onclick="this.remove()"><div class="modal-content"><h3>امضای ${c.name || c.code}</h3><img src="${c.signature}" style="width:100%; border-radius:8px;"><p>زمان تحویل: ${c.deliverTime}</p><button class="gray" onclick="this.closest('.modal').remove()">بستن</button></div></div>`;
+  let html = `<div class="modal" onclick="this.remove()"><div class="modal-content">
+    <h3>اطلاعات تحویل</h3>
+    <p><b>کد:</b> <span style="direction:ltr; display:inline-block;">${c.code}</span></p>
+    <p><b>نام تحویل‌گیرنده:</b> ${c.name || '---'}</p>
+    <p><b>تلفن:</b> ${c.phone || '---'}</p>
+    <p><b>زمان تحویل:</b> ${c.deliverTime}</p>
+    <img src="${c.signature}" style="width:100%; border-radius:8px;">
+    <button class="gray" onclick="this.closest('.modal').remove()">بستن</button>
+  </div></div>`;
   document.body.insertAdjacentHTML('beforeend', html);
 }
 
