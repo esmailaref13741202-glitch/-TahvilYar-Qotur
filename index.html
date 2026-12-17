@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>تحویل‌یار پست</title>
-<link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2563eb">
 <style>
   :root { --primary:#2563eb; --success:#16a34a; --danger:#dc2626; --warning:#ea580c; --purple:#7c3aed; --bg:#f0f4f8; --card:#fff; --text:#1e293b; --muted:#64748b; --border:#e2e8f0; }
@@ -16,20 +15,21 @@
   .card { background:var(--card); border-radius:14px; padding:14px; margin-bottom:12px; box-shadow:0 2px 8px rgba(15,23,42,.06); }
   h3 { margin:0 0 10px; font-size:15px; color:var(--primary); }
   input, select, button, textarea { width:100%; padding:12px; margin:6px 0; font-size:15px; border-radius:10px; border:1.5px solid var(--border); font-family:inherit; background:#fff; color:var(--text); }
+  textarea { min-height:100px; }
   input:focus, select:focus, textarea:focus { outline:none; border-color:var(--primary); }
   button { background:var(--primary); color:#fff; border:none; font-weight:bold; cursor:pointer; }
   button:active { transform:scale(.98); opacity:.9; }
-  .green { background:var(--success); } .red { background:var(--danger); } .orange { background:var(--warning); } .gray { background:var(--muted); } .purple { background:var(--purple); }
+  .green { background:var(--success); } .red { background:var(--danger); } .gray { background:var(--muted); } .purple { background:var(--purple); }
   .row { display:flex; gap:6px; } .row > * { flex:1; }
   .hidden { display:none !important; }
   .empty-msg { text-align:center; color:var(--muted); padding:20px; font-size:13px; }
-  .tabs { display:flex; gap:4px; margin-bottom:8px; flex-wrap:wrap; }
-  .tabs button { padding:8px; font-size:12px; flex:1; min-width:80px; }
+  .tabs { display:flex; gap:4px; margin-bottom:8px; }
+  .tabs button { padding:8px; font-size:12px; flex:1; }
   .tabs button.active { background:var(--primary); }
   .tabs button:not(.active) { background:#e2e8f0; color:#475569; }
   .group-card { background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:10px; margin:8px 0; }
   .group-card .group-title { font-weight:bold; font-size:15px; margin-bottom:6px; color:var(--primary); }
-  .group-card .names-list { font-size:14px; line-height:1.8; white-space:pre-wrap; background:#fff; padding:8px; border-radius:8px; border:1px solid var(--border); direction:rtl; }
+  .group-card .names-list { font-size:14px; line-height:1.8; white-space:pre-wrap; background:#fff; padding:8px; border-radius:8px; border:1px solid var(--border); }
   .group-card .actions { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
   .group-card .actions button { width:auto; padding:6px 10px; margin:0; font-size:12px; }
   .sent-badge { background:#dcfce7; color:#166534; padding:2px 8px; border-radius:999px; font-size:11px; }
@@ -62,26 +62,20 @@
   <button class="green" onclick="addGroup()">➕ ثبت گروه</button>
 </div>
 
-<!-- لیست گروه‌ها و کپی -->
+<!-- لیست گروه‌ها -->
 <div class="card">
   <h3>📋 گروه‌ها (برای کپی به روبیکا)</h3>
   <div class="tabs">
     <button id="tabUnsent" class="active" onclick="switchGroupTab('unsent')">📤 ارسال‌نشده</button>
     <button id="tabAll" onclick="switchGroupTab('all')">📚 همه</button>
   </div>
-  <select id="filterCategory" onchange="renderGroups()">
-    <option value="">همه دسته‌ها</option>
-  </select>
   <div id="groupsContainer"></div>
 </div>
 
-<!-- جستجو و تحویل -->
-<div class="card" id="searchCard">
+<!-- جستجو -->
+<div class="card">
   <h3>🔍 جستجو و تحویل</h3>
-  <div class="row">
-    <input type="text" id="searchInput" placeholder="بخشی از اسم یا عدد" oninput="searchData()" style="margin:0;">
-    <button onclick="searchData()" style="width:auto; padding:10px 14px; margin:0;">جستجو</button>
-  </div>
+  <input type="text" id="searchInput" placeholder="بخشی از اسم یا عدد" oninput="searchData()">
   <div id="searchResults"></div>
 </div>
 
@@ -105,9 +99,9 @@
     <h3>✍️ تحویل و امضای مشتری</h3>
     <div id="signModalInfo" style="font-size:13px; margin-bottom:8px;"></div>
     <label style="font-size:13px; font-weight:bold; display:block; margin-top:8px;">نام و نام خانوادگی تحویل‌گیرنده:</label>
-    <input type="text" id="deliverName" placeholder="نام تحویل‌گیرنده">
+    <input type="text" id="deliverName">
     <label style="font-size:13px; font-weight:bold; display:block; margin-top:8px;">شماره تلفن تحویل‌گیرنده:</label>
-    <input type="tel" id="deliverPhone" placeholder="شماره تلفن تحویل‌گیرنده">
+    <input type="tel" id="deliverPhone">
     <label style="font-size:13px; font-weight:bold; display:block; margin-top:8px;">✍️ امضا:</label>
     <canvas id="signaturePad"></canvas>
     <button class="gray" onclick="clearSignature()">🧹 پاک کردن امضا</button>
@@ -116,7 +110,7 @@
       <button class="gray" onclick="closeSignModal()">لغو</button>
     </div>
     <input type="file" id="signatureImageInput" accept="image/*" capture="environment" class="hidden" onchange="loadSignatureImage(event)">
-    <img id="signatureImagePreview" alt="پیش‌نمایش امضا">
+    <img id="signatureImagePreview">
     <button class="green" style="margin-top:10px;" onclick="confirmDelivery()">✅ تایید تحویل</button>
   </div>
 </div>
@@ -146,12 +140,42 @@ const DEFAULT_CATEGORIES = [
   { name: "پست قطور", emoji: "🏘️" }
 ];
 
-let categories = JSON.parse(localStorage.getItem('tahvilyarCategories') || 'null') || DEFAULT_CATEGORIES;
-let groups = JSON.parse(localStorage.getItem('tahvilyarGroups') || '[]');
-let customers = JSON.parse(localStorage.getItem('tahvilyarCustomers') || '[]');
+let categories = [];
+let groups = [];
+let customers = [];
 let currentGroupTab = 'unsent';
 let currentDeliverId = null;
 let signatureImageData = '';
+
+function loadData() {
+  try {
+    const c = localStorage.getItem('tahvilyarCategories');
+    categories = c ? JSON.parse(c) : DEFAULT_CATEGORIES;
+    if (!Array.isArray(categories) || categories.length === 0) categories = DEFAULT_CATEGORIES;
+  } catch (e) { categories = DEFAULT_CATEGORIES; }
+
+  try {
+    const g = localStorage.getItem('tahvilyarGroups');
+    groups = g ? JSON.parse(g) : [];
+    if (!Array.isArray(groups)) groups = [];
+  } catch (e) { groups = []; }
+
+  try {
+    const cu = localStorage.getItem('tahvilyarCustomers');
+    customers = cu ? JSON.parse(cu) : [];
+    if (!Array.isArray(customers)) customers = [];
+  } catch (e) { customers = []; }
+}
+
+function saveAll() {
+  try {
+    localStorage.setItem('tahvilyarCategories', JSON.stringify(categories));
+    localStorage.setItem('tahvilyarGroups', JSON.stringify(groups));
+    localStorage.setItem('tahvilyarCustomers', JSON.stringify(customers));
+  } catch (e) {
+    alert("خطا در ذخیره‌سازی: " + e.message);
+  }
+}
 
 function toPersianDate(ts) {
   const d = new Date(ts), gy = d.getFullYear(), gm = d.getMonth() + 1, gd = d.getDate();
@@ -174,98 +198,94 @@ function getDateLabel(ts) {
   return `${p.day} ${PERSIAN_MONTHS[p.month-1]} ${p.year}`;
 }
 
-function saveAll() {
-  localStorage.setItem('tahvilyarCategories', JSON.stringify(categories));
-  localStorage.setItem('tahvilyarGroups', JSON.stringify(groups));
-  localStorage.setItem('tahvilyarCustomers', JSON.stringify(customers));
-}
-
 function initCategorySelect() {
   const sel = document.getElementById('categorySelect');
   sel.innerHTML = '';
-  categories.forEach((c, i) => {
+  for (let i = 0; i < categories.length; i++) {
     const opt = document.createElement('option');
-    opt.value = String(i);
-    opt.textContent = `${c.emoji} ${c.name}`;
+    opt.value = i;
+    opt.textContent = categories[i].emoji + ' ' + categories[i].name;
     sel.appendChild(opt);
-  });
+  }
   const addNewOpt = document.createElement('option');
   addNewOpt.value = 'new';
   addNewOpt.textContent = '➕ افزودن دسته جدید';
   sel.appendChild(addNewOpt);
-
-  const filterSel = document.getElementById('filterCategory');
-  filterSel.innerHTML = '<option value="">همه دسته‌ها</option>';
-  categories.forEach((c, i) => {
-    const opt = document.createElement('option');
-    opt.value = String(i);
-    opt.textContent = `${c.emoji} ${c.name}`;
-    filterSel.appendChild(opt);
-  });
 }
 
-document.getElementById('categorySelect').addEventListener('change', function() {
+document.getElementById('categorySelect').onchange = function() {
   const newFields = document.getElementById('newCategoryFields');
-  if (this.value === 'new') {
-    newFields.classList.remove('hidden');
-  } else {
-    newFields.classList.add('hidden');
-  }
-});
+  if (this.value === 'new') newFields.classList.remove('hidden');
+  else newFields.classList.add('hidden');
+};
 
 function addGroup() {
-  let catVal = document.getElementById('categorySelect').value;
-  const text = document.getElementById('namesInput').value.trim();
-  if (!text) { alert("اسمی وارد نکردی!"); return; }
+  try {
+    let catVal = document.getElementById('categorySelect').value;
+    let namesText = document.getElementById('namesInput').value;
 
-  let catIdx;
-  if (catVal === 'new') {
-    const newName = document.getElementById('newCategoryInput').value.trim();
-    const newEmoji = document.getElementById('newCategoryEmoji').value.trim() || '📌';
-    if (!newName) { alert("نام دسته جدید رو وارد کن!"); return; }
-    categories.push({ name: newName, emoji: newEmoji });
-    catIdx = categories.length - 1;
-    document.getElementById('newCategoryInput').value = '';
-    document.getElementById('newCategoryEmoji').value = '';
-    document.getElementById('newCategoryFields').classList.add('hidden');
-    saveAll();
-    initCategorySelect();
-    document.getElementById('categorySelect').value = String(catIdx);
-  } else {
-    catIdx = parseInt(catVal);
-  }
+    if (!namesText || namesText.trim() === '') {
+      alert("اسمی وارد نکردی!");
+      return;
+    }
 
-  const names = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-  if (names.length === 0) { alert("اسم معتبری پیدا نشد!"); return; }
+    let catIdx;
+    if (catVal === 'new' || catVal === '') {
+      const newName = document.getElementById('newCategoryInput').value.trim();
+      const newEmoji = document.getElementById('newCategoryEmoji').value.trim() || '📌';
+      if (!newName) { alert("نام دسته جدید رو وارد کن!"); return; }
+      categories.push({ name: newName, emoji: newEmoji });
+      catIdx = categories.length - 1;
+      document.getElementById('newCategoryInput').value = '';
+      document.getElementById('newCategoryEmoji').value = '';
+      document.getElementById('newCategoryFields').classList.add('hidden');
+      saveAll();
+      initCategorySelect();
+      document.getElementById('categorySelect').value = catIdx;
+    } else {
+      catIdx = parseInt(catVal);
+      if (isNaN(catIdx) || catIdx < 0 || catIdx >= categories.length) {
+        alert("دسته‌بندی معتبر نیست!");
+        return;
+      }
+    }
 
-  const group = {
-    id: Date.now().toString() + Math.random().toString(36).substr(2, 4),
-    categoryIdx: catIdx,
-    names: names,
-    timestamp: Date.now(),
-    dateLabel: getDateLabel(Date.now()),
-    sentToRubika: false
-  };
+    const names = namesText.split('\n').map(function(l){ return l.trim(); }).filter(function(l){ return l.length > 0; });
+    if (names.length === 0) { alert("اسم معتبری پیدا نشد!"); return; }
 
-  groups.unshift(group);
-  names.forEach(name => {
-    customers.push({
-      id: Date.now().toString() + Math.random().toString(36).substr(2, 4),
-      groupId: group.id,
-      name: name,
-      delivered: false,
-      deliverTime: '',
-      deliverTimestamp: null,
-      signature: '',
-      deliverName: '',
-      deliverPhone: ''
+    const newGroupId = 'g' + Date.now() + Math.floor(Math.random()*1000);
+
+    groups.unshift({
+      id: newGroupId,
+      categoryIdx: catIdx,
+      names: names,
+      timestamp: Date.now(),
+      dateLabel: getDateLabel(Date.now()),
+      sentToRubika: false
     });
-  });
 
-  saveAll();
-  document.getElementById('namesInput').value = '';
-  renderAll();
-  alert(`✅ گروه با ${names.length} اسم ثبت شد.`);
+    for (let i = 0; i < names.length; i++) {
+      customers.push({
+        id: 'c' + Date.now() + Math.floor(Math.random()*10000) + i,
+        groupId: newGroupId,
+        name: names[i],
+        delivered: false,
+        deliverTime: '',
+        deliverTimestamp: null,
+        signature: '',
+        deliverName: '',
+        deliverPhone: ''
+      });
+    }
+
+    saveAll();
+    document.getElementById('namesInput').value = '';
+    renderAll();
+    alert("✅ گروه با " + names.length + " اسم ثبت شد.");
+  } catch (err) {
+    alert("خطا در ثبت گروه: " + err.message);
+    console.error(err);
+  }
 }
 
 function renderAll() {
@@ -283,68 +303,65 @@ function switchGroupTab(tab) {
 
 function renderGroups() {
   const container = document.getElementById('groupsContainer');
-  const filterCat = document.getElementById('filterCategory').value;
   let list = groups;
-  if (currentGroupTab === 'unsent') list = list.filter(g => !g.sentToRubika);
-  if (filterCat !== '') list = list.filter(g => g.categoryIdx == parseInt(filterCat));
+  if (currentGroupTab === 'unsent') list = list.filter(function(g){ return !g.sentToRubika; });
 
   if (list.length === 0) { container.innerHTML = '<div class="empty-msg">گروهی نیست</div>'; return; }
 
   let html = '';
-  list.forEach(g => {
+  for (let i = 0; i < list.length; i++) {
+    const g = list[i];
     const cat = categories[g.categoryIdx] || { name: 'نامشخص', emoji: '📌' };
-    const groupCustomers = customers.filter(c => c.groupId === g.id);
-    const pendingCount = groupCustomers.filter(c => !c.delivered).length;
-    const totalCount = groupCustomers.length;
+    const gc = customers.filter(function(c){ return c.groupId === g.id; });
+    const pending = gc.filter(function(c){ return !c.delivered; }).length;
+    let namesText = gc.map(function(c){ return c.name; }).join('\n');
 
-    let namesText = '';
-    groupCustomers.forEach((c, idx) => {
-      namesText += c.name;
-      if (idx < groupCustomers.length - 1) namesText += '\n';
-    });
-
-    html += `<div class="group-card">
-      <div class="group-title">${cat.emoji} ${cat.name} - ${g.dateLabel} ${g.sentToRubika ? '<span class="sent-badge">✅ ارسال شد</span>' : ''}</div>
-      <div class="names-list">${namesText}</div>
-      <div style="font-size:12px; color:#64748b; margin-top:4px;">مانده: ${pendingCount} از ${totalCount}</div>
-      <div class="actions">
-        <button class="green" onclick="copyGroupText('${g.id}')">📋 کپی برای روبیکا</button>
-        ${!g.sentToRubika ? `<button class="gray" onclick="markSent('${g.id}')">✅ ارسال شد</button>` : `<button class="gray" onclick="unmarkSent('${g.id}')">↩️ برگرداندن</button>`}
-        <button class="red" onclick="deleteGroup('${g.id}')">🗑️ حذف گروه</button>
-      </div>
-    </div>`;
-  });
+    html += '<div class="group-card">'
+      + '<div class="group-title">' + cat.emoji + ' ' + cat.name + ' - ' + g.dateLabel + ' ' + (g.sentToRubika ? '<span class="sent-badge">✅ ارسال شد</span>' : '') + '</div>'
+      + '<div class="names-list">' + namesText + '</div>'
+      + '<div style="font-size:12px; color:#64748b; margin-top:4px;">مانده: ' + pending + ' از ' + gc.length + '</div>'
+      + '<div class="actions">'
+      + '<button class="green" onclick="copyGroupText(\'' + g.id + '\')">📋 کپی برای روبیکا</button>'
+      + (g.sentToRubika
+          ? '<button class="gray" onclick="unmarkSent(\'' + g.id + '\')">↩️ برگرداندن</button>'
+          : '<button class="gray" onclick="markSent(\'' + g.id + '\')">✅ ارسال شد</button>')
+      + '<button class="red" onclick="deleteGroup(\'' + g.id + '\')">🗑️ حذف گروه</button>'
+      + '</div></div>';
+  }
   container.innerHTML = html;
 }
 
 function copyGroupText(groupId) {
-  const g = groups.find(x => x.id === groupId);
+  const g = groups.find(function(x){ return x.id === groupId; });
   if (!g) return;
   const cat = categories[g.categoryIdx];
-  const groupCustomers = customers.filter(c => c.groupId === g.id);
-  let namesText = groupCustomers.map(c => c.name).join('\n');
-  const copyText = `${cat.emoji} ${cat.name} - ${g.dateLabel}\n${namesText}`;
-  navigator.clipboard.writeText(copyText).then(() => {
-    alert("✅ متن کپی شد. حالا توی روبیکا پیست کن.");
-  }).catch(() => {
-    alert("کپی نشد. دستی کپی کن:\n" + copyText);
-  });
+  const gc = customers.filter(function(c){ return c.groupId === g.id; });
+  const copyText = cat.emoji + ' ' + cat.name + ' - ' + g.dateLabel + '\n' + gc.map(function(c){ return c.name; }).join('\n');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(copyText).then(function(){
+      alert("✅ متن کپی شد.");
+    }).catch(function(){
+      alert("کپی نشد:\n" + copyText);
+    });
+  } else {
+    alert("کپی خودکار پشتیبانی نمی‌شه:\n" + copyText);
+  }
 }
 
 function markSent(groupId) {
-  const g = groups.find(x => x.id === groupId);
+  const g = groups.find(function(x){ return x.id === groupId; });
   if (g) { g.sentToRubika = true; saveAll(); renderGroups(); }
 }
 function unmarkSent(groupId) {
-  const g = groups.find(x => x.id === groupId);
+  const g = groups.find(function(x){ return x.id === groupId; });
   if (g) { g.sentToRubika = false; saveAll(); renderGroups(); }
 }
 function deleteGroup(groupId) {
   const pass = prompt("🔐 رمز مدیر:");
   if (pass !== ADMIN_PASSWORD) { if (pass !== null) alert("رمز اشتباه!"); return; }
   if (!confirm("این گروه و همه اسم‌هاش حذف بشه؟")) return;
-  groups = groups.filter(g => g.id !== groupId);
-  customers = customers.filter(c => c.groupId !== groupId);
+  groups = groups.filter(function(g){ return g.id !== groupId; });
+  customers = customers.filter(function(c){ return c.groupId !== groupId; });
   saveAll();
   renderAll();
 }
@@ -354,36 +371,34 @@ function searchData() {
   const box = document.getElementById('searchResults');
   if (!q) { box.innerHTML = ''; return; }
 
-  const results = customers.filter(c => c.name.includes(q));
+  const results = customers.filter(function(c){ return c.name.indexOf(q) !== -1; });
   if (results.length === 0) { box.innerHTML = '<div class="empty-msg">نتیجه‌ای پیدا نشد</div>'; return; }
 
-  results.sort((a, b) => {
+  results.sort(function(a, b){
     if (!a.delivered && b.delivered) return -1;
     if (a.delivered && !b.delivered) return 1;
     return 0;
   });
 
   let html = '';
-  results.forEach(c => {
-    const g = groups.find(x => x.id === c.groupId);
+  for (let i = 0; i < results.length; i++) {
+    const c = results[i];
+    const g = groups.find(function(x){ return x.id === c.groupId; });
     const cat = g ? categories[g.categoryIdx] : { emoji: '📌', name: 'نامشخص' };
     const badge = c.delivered
       ? '<span class="sent-badge">تحویل شده</span>'
       : '<span style="background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:999px; font-size:11px;">مانده</span>';
 
-    html += `<div class="search-result-item">
-      <div>
-        <div><b>${c.name}</b></div>
-        <div style="font-size:12px; color:#64748b;">${cat.emoji} ${cat.name} - ${g ? g.dateLabel : ''}</div>
-        <div>${badge}</div>
-      </div>
-      <div class="actions">
-        ${!c.delivered
-          ? `<button class="green" onclick="openSignModal('${c.id}')">✍️ تحویل</button>`
-          : `<button class="gray" onclick="showSignature('${c.id}')">👁️ امضا</button>`}
-      </div>
-    </div>`;
-  });
+    html += '<div class="search-result-item">'
+      + '<div><div><b>' + c.name + '</b></div>'
+      + '<div style="font-size:12px; color:#64748b;">' + cat.emoji + ' ' + cat.name + (g ? ' - ' + g.dateLabel : '') + '</div>'
+      + '<div>' + badge + '</div></div>'
+      + '<div class="actions">'
+      + (!c.delivered
+          ? '<button class="green" onclick="openSignModal(\'' + c.id + '\')">✍️ تحویل</button>'
+          : '<button class="gray" onclick="showSignature(\'' + c.id + '\')">👁️ امضا</button>')
+      + '</div></div>';
+  }
   box.innerHTML = html;
 }
 
@@ -393,8 +408,8 @@ function renderStats() {
   let totalPending = 0, totalDelivered = 0;
   const statsByCat = {};
 
-  customers.forEach(c => {
-    const g = groups.find(x => x.id === c.groupId);
+  customers.forEach(function(c){
+    const g = groups.find(function(x){ return x.id === c.groupId; });
     if (!g) return;
     const catIdx = g.categoryIdx;
     if (!statsByCat[catIdx]) statsByCat[catIdx] = { pending: 0, delivered: 0 };
@@ -402,13 +417,13 @@ function renderStats() {
     else { statsByCat[catIdx].pending++; totalPending++; }
   });
 
-  html += `<div class="stat-total">📦 کل: ${customers.length} | ⏳ مانده: ${totalPending} | ✅ تحویل‌شده: ${totalDelivered}</div>`;
+  html += '<div class="stat-total">📦 کل: ' + customers.length + ' | ⏳ مانده: ' + totalPending + ' | ✅ تحویل‌شده: ' + totalDelivered + '</div>';
 
-  Object.keys(statsByCat).forEach(catIdx => {
+  Object.keys(statsByCat).forEach(function(catIdx){
     const cat = categories[catIdx];
     if (!cat) return;
     const s = statsByCat[catIdx];
-    html += `<div class="stat-row"><span>${cat.emoji} ${cat.name}</span><span>⏳ ${s.pending} | ✅ ${s.delivered}</span></div>`;
+    html += '<div class="stat-row"><span>' + cat.emoji + ' ' + cat.name + '</span><span>⏳ ' + s.pending + ' | ✅ ' + s.delivered + '</span></div>';
   });
 
   container.innerHTML = html;
@@ -430,10 +445,10 @@ function askAdmin(action) {
 function exportCSV() {
   if (customers.length === 0) { alert("لیست خالیه!"); return; }
   let csv = "\uFEFFدسته,تاریخ گروه,نام مشتری,وضعیت,زمان تحویل,نام تحویل‌گیرنده,تلفن تحویل‌گیرنده\n";
-  customers.forEach(c => {
-    const g = groups.find(x => x.id === c.groupId);
+  customers.forEach(function(c){
+    const g = groups.find(function(x){ return x.id === c.groupId; });
     const cat = g ? categories[g.categoryIdx] : { name: 'نامشخص' };
-    csv += `"${cat.name}","${g ? g.dateLabel : ''}","${c.name}","${c.delivered ? 'تحویل شده' : 'مانده'}","${c.deliverTime || ''}","${c.deliverName || ''}","${c.deliverPhone || ''}"\n`;
+    csv += '"' + cat.name + '","' + (g ? g.dateLabel : '') + '","' + c.name + '","' + (c.delivered ? 'تحویل شده' : 'مانده') + '","' + (c.deliverTime || '') + '","' + (c.deliverName || '') + '","' + (c.deliverPhone || '') + '"\n';
   });
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
@@ -442,18 +457,17 @@ function exportCSV() {
   link.click();
 }
 
-// ------ مودال امضا ------
 function openSignModal(customerId) {
   currentDeliverId = customerId;
-  const c = customers.find(x => x.id === customerId);
+  const c = customers.find(function(x){ return x.id === customerId; });
   if (!c) return;
-  const g = groups.find(x => x.id === c.groupId);
+  const g = groups.find(function(x){ return x.id === c.groupId; });
   const cat = g ? categories[g.categoryIdx] : { emoji: '📌', name: 'نامشخص' };
-  document.getElementById('signModalInfo').innerHTML = `<b>${c.name}</b><br>${cat.emoji} ${cat.name} - ${g ? g.dateLabel : ''}`;
+  document.getElementById('signModalInfo').innerHTML = '<b>' + c.name + '</b><br>' + cat.emoji + ' ' + cat.name + (g ? ' - ' + g.dateLabel : '');
   document.getElementById('deliverName').value = c.name || '';
   document.getElementById('deliverPhone').value = c.deliverPhone || '';
   document.getElementById('signModal').classList.remove('hidden');
-  setTimeout(() => { resizeCanvas(); clearSignature(); }, 100);
+  setTimeout(function(){ resizeCanvas(); clearSignature(); }, 100);
 }
 
 function closeSignModal() {
@@ -468,7 +482,7 @@ function confirmDelivery() {
   const deliverName = document.getElementById('deliverName').value.trim();
   const deliverPhone = document.getElementById('deliverPhone').value.trim();
   if (!deliverName || !deliverPhone) { alert("نام و تلفن تحویل‌گیرنده رو وارد کن!"); return; }
-  const c = customers.find(x => x.id === currentDeliverId);
+  const c = customers.find(function(x){ return x.id === currentDeliverId; });
   if (!c) return;
   if (c.delivered) { alert("قبلاً تحویل شده!"); closeSignModal(); return; }
   c.delivered = true;
@@ -484,21 +498,20 @@ function confirmDelivery() {
 }
 
 function showSignature(customerId) {
-  const c = customers.find(x => x.id === customerId);
+  const c = customers.find(function(x){ return x.id === customerId; });
   if (!c || !c.signature) return;
-  let html = `<div class="modal" onclick="this.remove()"><div class="modal-content">
-    <h3>اطلاعات تحویل</h3>
-    <p><b>نام:</b> ${c.name}</p>
-    <p><b>تحویل‌گیرنده:</b> ${c.deliverName || '---'}</p>
-    <p><b>تلفن:</b> ${c.deliverPhone || '---'}</p>
-    <p><b>زمان تحویل:</b> ${c.deliverTime}</p>
-    <img src="${c.signature}" style="width:100%; border-radius:8px;">
-    <button class="gray" onclick="this.closest('.modal').remove()">بستن</button>
-  </div></div>`;
+  const html = '<div class="modal" onclick="this.remove()"><div class="modal-content">'
+    + '<h3>اطلاعات تحویل</h3>'
+    + '<p><b>نام:</b> ' + c.name + '</p>'
+    + '<p><b>تحویل‌گیرنده:</b> ' + (c.deliverName || '---') + '</p>'
+    + '<p><b>تلفن:</b> ' + (c.deliverPhone || '---') + '</p>'
+    + '<p><b>زمان تحویل:</b> ' + c.deliverTime + '</p>'
+    + '<img src="' + c.signature + '" style="width:100%; border-radius:8px;">'
+    + '<button class="gray" onclick="this.closest(\'.modal\').remove()">بستن</button>'
+    + '</div></div>';
   document.body.insertAdjacentHTML('beforeend', html);
 }
 
-// ------ امضا ------
 const canvas = document.getElementById('signaturePad');
 const ctx = canvas.getContext('2d');
 let drawing = false, hasSignature = false;
@@ -541,8 +554,19 @@ function clearSignature() {
   p.style.display = 'none'; p.src = '';
 }
 function getSignatureData() { if (signatureImageData) return signatureImageData; return hasSignature ? canvas.toDataURL('image/png') : ''; }
-function loadSignatureImage(event) { const file = event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = (e) => { signatureImageData = e.target.result; const p = document.getElementById('signatureImagePreview'); p.src = signatureImageData; p.style.display = 'block'; }; reader.readAsDataURL(file); }
+function loadSignatureImage(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e){
+    signatureImageData = e.target.result;
+    const p = document.getElementById('signatureImagePreview');
+    p.src = signatureImageData; p.style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
 
+loadData();
 initCategorySelect();
 renderAll();
 </script>
