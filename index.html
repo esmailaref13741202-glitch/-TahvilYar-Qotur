@@ -6,6 +6,8 @@
 <title>تحویل‌یار پست</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2563eb">
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 <style>
   :root { --primary:#2563eb; --success:#16a34a; --danger:#dc2626; --warning:#ea580c; --purple:#7c3aed; --bg:#f0f4f8; --card:#fff; --text:#1e293b; --muted:#64748b; --border:#e2e8f0; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -71,6 +73,7 @@
   #signaturePad { border:2px dashed #94a3b8; border-radius:12px; width:100%; height:160px; background:#fff; touch-action:none; }
   #signatureImagePreview { max-width:100%; border-radius:10px; margin-top:8px; border:1px solid var(--border); display:none; }
   .footer-credit { text-align:center; font-size:11px; color:var(--muted); padding:10px 0 20px; }
+  #syncStatus { text-align:center; font-size:12px; padding:6px; border-radius:8px; margin-bottom:8px; }
 </style>
 </head>
 <body>
@@ -79,6 +82,8 @@
   <h1>📦 تحویل‌یار پست</h1>
   <p>مدیریت ساده گروه‌های پستی</p>
 </header>
+
+<div id="syncStatus" style="background:#fef3c7; color:#92400e;">⏳ در حال اتصال به فضای ابری...</div>
 
 <div class="summary-box">
   <div class="summary-row">
@@ -173,6 +178,19 @@
 <div class="footer-credit">سازنده و توسعه‌دهنده: اسماعیل عارف</div>
 
 <script>
+// ============ FIREBASE CONFIG ============
+var firebaseConfig = {
+  apiKey: "AIzaSyCoyUsG_gJgTT0bTs_U4t_FApGttjzD5G0",
+  authDomain: "tahvilyar.firebaseapp.com",
+  projectId: "tahvilyar",
+  storageBucket: "tahvilyar.firebasestorage.app",
+  messagingSenderId: "118065500434",
+  appId: "1:118065500434:web:f7cd15ffb31608678d63cb"
+};
+var db = null;
+var onlineReady = false;
+// ========================================
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function() {
     navigator.serviceWorker.register('./sw.js').catch(function(e){ console.log('SW:', e); });
@@ -214,36 +232,85 @@ var openGroups = {};
 var delivererName = '';
 var selectedSearchIds = {};
 
-function loadData() {
+function setSyncStatus(text, type) {
+  var el = document.getElementById('syncStatus');
+  el.textContent = text;
+  if (type === 'ok') { el.style.background = '#dcfce7'; el.style.color = '#166534'; }
+  else if (type === 'warn') { el.style.background = '#fef3c7'; el.style.color = '#92400e'; }
+  else if (type === 'err') { el.style.background = '#fee2e2'; el.style.color = '#991b1b'; }
+}
+
+function loadLocalData() {
   try {
     var c = localStorage.getItem('tahvilyarCategories');
     categories = c ? JSON.parse(c) : DEFAULT_CATEGORIES;
     if (!Array.isArray(categories) || categories.length === 0) categories = DEFAULT_CATEGORIES;
   } catch (e) { categories = DEFAULT_CATEGORIES; }
-
   try {
     var g = localStorage.getItem('tahvilyarGroups');
     groups = g ? JSON.parse(g) : [];
     if (!Array.isArray(groups)) groups = [];
   } catch (e) { groups = []; }
-
   try {
     var cu = localStorage.getItem('tahvilyarCustomers');
     customers = cu ? JSON.parse(cu) : [];
     if (!Array.isArray(customers)) customers = [];
   } catch (e) { customers = []; }
-
-  try {
-    delivererName = localStorage.getItem('tahvilyarDeliverer') || '';
-  } catch (e) { delivererName = ''; }
+  try { delivererName = localStorage.getItem('tahvilyarDeliverer') || ''; } catch (e) { delivererName = ''; }
 }
 
-function saveAll() {
+function saveLocalData() {
   try {
     localStorage.setItem('tahvilyarCategories', JSON.stringify(categories));
     localStorage.setItem('tahvilyarGroups', JSON.stringify(groups));
     localStorage.setItem('tahvilyarCustomers', JSON.stringify(customers));
-  } catch (e) { alert("خطا در ذخیره‌سازی: " + e.message); }
+  } catch (e) { console.error('save local error', e); }
+}
+
+function saveAll() {
+  saveLocalData();
+  if (onlineReady && db) {
+    db.collection('tahvilyar').doc('data').set({
+      categories: categories,
+      groups: groups,
+      customers: customers,
+      lastUpdated: Date.now()
+    }).catch(function(err){ console.error('save online error', err); });
+  }
+}
+
+function initFirebase() {
+  try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+    onlineReady = true;
+    setSyncStatus('✅ متصل به فضای ابری', 'ok');
+
+    // بارگذاری داده‌های آنلاین
+    db.collection('tahvilyar').doc('data').onSnapshot(function(doc){
+      if (doc.exists) {
+        var data = doc.data();
+        // اگه داده آنلاین جدیدتر بود، جایگزین کن
+        if (data.lastUpdated && (!localStorage.getItem('tahvilyarLastSync') || data.lastUpdated > parseInt(localStorage.getItem('tahvilyarLastSync') || '0'))) {
+          categories = data.categories || DEFAULT_CATEGORIES;
+          groups = data.groups || [];
+          customers = data.customers || [];
+          localStorage.setItem('tahvilyarLastSync', String(data.lastUpdated));
+          saveLocalData();
+          renderAll();
+        }
+      } else {
+        // اگه هنوز آنلاین نداده، اطلاعات محلی رو آپلود کن
+        saveAll();
+      }
+    }, function(err){
+      console.error('snapshot error', err);
+      setSyncStatus('⚠️ حالت آفلاین (اتصال قطع)', 'warn');
+    });
+  } catch (e) {
+    console.error('Firebase init error', e);
+    setSyncStatus('⚠️ حالت آفلاین', 'warn');
+  }
 }
 
 function updateDelivererStatus() {
@@ -317,7 +384,6 @@ function addGroup() {
     var catVal = document.getElementById('categorySelect').value;
     var namesText = document.getElementById('namesInput').value;
     if (!namesText || namesText.trim() === '') { alert("اسمی وارد نکردی!"); return; }
-
     var catIdx;
     if (catVal === 'new' || catVal === '') {
       var newName = document.getElementById('newCategoryInput').value.trim();
@@ -328,17 +394,14 @@ function addGroup() {
       document.getElementById('newCategoryInput').value = '';
       document.getElementById('newCategoryEmoji').value = '';
       document.getElementById('newCategoryFields').classList.add('hidden');
-      saveAll();
       initCategorySelect();
       document.getElementById('categorySelect').value = catIdx;
     } else {
       catIdx = parseInt(catVal);
       if (isNaN(catIdx) || catIdx < 0 || catIdx >= categories.length) { alert("دسته‌بندی معتبر نیست!"); return; }
     }
-
     var names = namesText.split('\n').map(function(l){ return l.trim(); }).filter(function(l){ return l.length > 0; });
     if (names.length === 0) { alert("اسم معتبری پیدا نشد!"); return; }
-
     var newGroupId = 'g' + Date.now() + Math.floor(Math.random()*1000);
     groups.unshift({
       id: newGroupId,
@@ -348,7 +411,6 @@ function addGroup() {
       sentToRubika: false,
       copied: false
     });
-
     for (var i = 0; i < names.length; i++) {
       customers.push({
         id: 'c' + Date.now() + Math.floor(Math.random()*10000) + i,
@@ -363,7 +425,6 @@ function addGroup() {
         deliveredBy: ''
       });
     }
-
     saveAll();
     document.getElementById('namesInput').value = '';
     renderAll();
@@ -413,7 +474,6 @@ function showPendingList() {
     return true;
   });
   if (list.length === 0) { alert("هیچ بسته مانده‌ای نیست!"); return; }
-
   var catLabel = catIdx !== null ? categories[catIdx].emoji + ' ' + categories[catIdx].name : 'همه دسته‌ها';
   var html = '<div class="modal" onclick="this.remove()"><div class="modal-content">'
     + '<h3>⏳ مانده‌های ' + catLabel + ' (' + list.length + ')</h3>';
@@ -448,7 +508,6 @@ function renderGroups() {
   var list = groups;
   if (currentGroupTab === 'unsent') list = list.filter(function(g){ return !g.sentToRubika; });
   if (list.length === 0) { container.innerHTML = '<div class="empty-msg">گروهی نیست</div>'; return; }
-
   var html = '';
   for (var i = 0; i < list.length; i++) {
     var g = list[i];
@@ -457,11 +516,9 @@ function renderGroups() {
     var pending = gc.filter(function(c){ return !c.delivered; }).length;
     var isOpen = openGroups[g.id] ? ' open' : '';
     var namesText = gc.map(function(c){ return c.name; }).join('\n');
-
     var statusBadge = g.sentToRubika
       ? '<span class="sent-badge">✅ ارسال شد</span>'
       : (g.copied ? '<span class="copied-badge">📋 کپی شده</span>' : '');
-
     html += '<div class="group-box' + isOpen + '">'
       + '<div class="group-header" onclick="toggleGroup(\'' + g.id + '\')">'
       + '<div><div class="title">' + cat.emoji + ' ' + cat.name + ' - ' + g.dateLabel + '</div>'
@@ -528,41 +585,34 @@ function searchData() {
   var q = document.getElementById('searchInput').value.trim();
   var box = document.getElementById('searchResults');
   var bulkBtn = document.getElementById('bulkDeliverBtn');
-
   if (!q) {
     box.innerHTML = '';
     bulkBtn.classList.add('hidden');
     selectedSearchIds = {};
     return;
   }
-
   var results = customers.filter(function(c){ return c.name.indexOf(q) !== -1; });
   if (results.length === 0) {
     box.innerHTML = '<div class="empty-msg">نتیجه‌ای پیدا نشد</div>';
     bulkBtn.classList.add('hidden');
     return;
   }
-
   results.sort(function(a, b){
     if (!a.delivered && b.delivered) return -1;
     if (a.delivered && !b.delivered) return 1;
     return 0;
   });
-
   var html = '';
   var pendingCount = 0;
   var selectedCount = 0;
-
   for (var i = 0; i < results.length; i++) {
     var c = results[i];
     var g = groups.find(function(x){ return x.id === c.groupId; });
     var cat = g ? categories[g.categoryIdx] : { emoji: '📌', name: 'نامشخص' };
     var badge = c.delivered ? '<span class="sent-badge">تحویل شده</span>' : '<span class="pending-badge">مانده</span>';
     var delivererInfo = (c.delivered && c.deliveredBy) ? ' | تحویل‌دهنده: ' + c.deliveredBy : '';
-
     if (!c.delivered) pendingCount++;
     if (selectedSearchIds[c.id]) selectedCount++;
-
     html += '<div class="search-result-item">'
       + (c.delivered ? '' : '<input type="checkbox" class="chk" id="chk_' + c.id + '" ' + (selectedSearchIds[c.id] ? 'checked' : '') + ' onchange="toggleSelect(\'' + c.id + '\')">')
       + '<div class="info">'
@@ -577,7 +627,6 @@ function searchData() {
       + '</div></div>';
   }
   box.innerHTML = html;
-
   if (pendingCount > 0) {
     bulkBtn.classList.remove('hidden');
     bulkBtn.textContent = selectedCount > 0
@@ -615,13 +664,11 @@ function openBulkSignModal() {
   if (ids.length === 0) { alert("اول مواردی که می‌خوای تحویل بدی رو تیک بزن!"); return; }
   bulkDeliverIds = ids;
   currentDeliverId = null;
-
   var namesList = '';
   for (var i = 0; i < ids.length; i++) {
     var c = customers.find(function(x){ return x.id === ids[i]; });
     if (c) namesList += '• ' + c.name + '\n';
   }
-
   document.getElementById('signModalInfo').innerHTML = '<b>' + ids.length + ' بسته برای تحویل گروهی:</b><br>' + namesList;
   document.getElementById('deliverName').value = '';
   document.getElementById('deliverPhone').value = '';
@@ -643,10 +690,8 @@ function confirmDelivery() {
   var deliverPhone = document.getElementById('deliverPhone').value.trim();
   if (!deliverName || !deliverPhone) { alert("نام و تلفن تحویل‌گیرنده رو وارد کن!"); return; }
   if (!delivererName) { alert("⚠️ اول نام تحویل‌دهنده رو از دکمه تنظیمات پایین صفحه تنظیم کن!"); return; }
-
   var now = new Date().toLocaleString('fa-IR');
   var ts = Date.now();
-
   if (bulkDeliverIds.length > 0) {
     var bulkCount = bulkDeliverIds.length;
     for (var i = 0; i < bulkDeliverIds.length; i++) {
@@ -704,7 +749,6 @@ function renderStats() {
   var html = '';
   var totalPending = 0, totalDelivered = 0;
   var statsByCat = {};
-
   customers.forEach(function(c){
     var g = groups.find(function(x){ return x.id === c.groupId; });
     if (!g) return;
@@ -713,16 +757,13 @@ function renderStats() {
     if (c.delivered) { statsByCat[catIdx].delivered++; totalDelivered++; }
     else { statsByCat[catIdx].pending++; totalPending++; }
   });
-
   html += '<div class="stat-total">📦 کل: ' + customers.length + ' | ⏳ مانده: ' + totalPending + ' | ✅ تحویل‌شده: ' + totalDelivered + '</div>';
-
   Object.keys(statsByCat).forEach(function(catIdx){
     var cat = categories[catIdx];
     if (!cat) return;
     var s = statsByCat[catIdx];
     html += '<div class="stat-row"><span>' + cat.emoji + ' ' + cat.name + '</span><span>⏳ ' + s.pending + ' | ✅ ' + s.delivered + '</span></div>';
   });
-
   container.innerHTML = html;
 }
 
@@ -736,7 +777,6 @@ function initMonthSelect() {
     }
   });
   months[getMonthKey(Date.now())] = true;
-
   var keys = Object.keys(months).sort().reverse();
   sel.innerHTML = '';
   for (var i = 0; i < keys.length; i++) {
@@ -751,11 +791,9 @@ function renderMonthlyStats() {
   var key = document.getElementById('monthSelect').value;
   var box = document.getElementById('monthlyStats');
   if (!key) { box.innerHTML = '<div class="empty-msg">ماهی ثبت نشده</div>'; return; }
-
   var monthly = customers.filter(function(c){
     return c.delivered && c.deliverTimestamp && getMonthKey(c.deliverTimestamp) === key;
   });
-
   var total = monthly.length;
   var byCat = {};
   monthly.forEach(function(c){
@@ -765,14 +803,12 @@ function renderMonthlyStats() {
     if (!byCat[catIdx]) byCat[catIdx] = 0;
     byCat[catIdx]++;
   });
-
   var html = '<div class="stat-total">✅ تحویل‌شده‌های ' + getMonthLabel(key) + ': ' + total + ' بسته</div>';
   Object.keys(byCat).forEach(function(catIdx){
     var cat = categories[catIdx];
     if (!cat) return;
     html += '<div class="stat-row"><span>' + cat.emoji + ' ' + cat.name + '</span><span><b>' + byCat[catIdx] + '</b> بسته</span></div>';
   });
-
   box.innerHTML = html;
 }
 
@@ -866,9 +902,11 @@ function loadSignatureImage(event) {
   reader.readAsDataURL(file);
 }
 
-loadData();
+// راه‌اندازی
+loadLocalData();
 initCategorySelect();
 renderAll();
+initFirebase();
 </script>
 </body>
 </html>
