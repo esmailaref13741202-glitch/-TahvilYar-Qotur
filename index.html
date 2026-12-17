@@ -74,6 +74,11 @@
   #signatureImagePreview { max-width:100%; border-radius:10px; margin-top:8px; border:1px solid var(--border); display:none; }
   .footer-credit { text-align:center; font-size:11px; color:var(--muted); padding:10px 0 20px; }
   #syncStatus { text-align:center; font-size:12px; padding:6px; border-radius:8px; margin-bottom:8px; }
+  .rural-item { background:#f8fafc; border:1px solid var(--border); padding:10px; border-radius:10px; margin:8px 0; font-size:14px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .rural-item .info { flex:1; }
+  .rural-item .info .name { font-weight:bold; color:var(--primary); }
+  .rural-item .info .meta { font-size:12px; color:var(--muted); }
+  .rural-item button { width:auto; padding:5px 10px; margin:0; font-size:12px; }
 </style>
 </head>
 <body>
@@ -135,6 +140,28 @@
   <button class="green hidden" id="bulkDeliverBtn" onclick="openBulkSignModal()" style="margin-top:8px;">✍️ تحویل موارد انتخاب‌شده</button>
 </div>
 
+<!-- بخش روستاها (کاملاً جدا) -->
+<div class="card">
+  <h3>🏘️ ثبت تحویل روستایی (جدا از بسته‌ها)</h3>
+  <select id="ruralVillageSelect">
+    <option value="">— انتخاب روستا —</option>
+    <option value="چاوشقلی">📍 چاوشقلی</option>
+    <option value="رهال">📍 رهال</option>
+    <option value="زری">📍 زری</option>
+    <option value="حبش سفلی">📍 حبش سفلی</option>
+    <option value="حبش علیا">📍 حبش علیا</option>
+    <option value="گیرناویگ">📍 گیرناویگ</option>
+  </select>
+  <input type="text" id="ruralName" placeholder="نام تحویل‌گیرنده (مثلاً علی)">
+  <input type="number" id="ruralCount" placeholder="تعداد بسته (اختیاری)" min="1">
+  <input type="text" id="ruralDesc" placeholder="توضیحات (اختیاری)">
+  <button class="teal" style="background:#0d9488;" onclick="addRuralDelivery()">➕ ثبت تحویل روستایی</button>
+
+  <h3 style="margin-top:12px;">📋 لیست تحویل‌های روستایی</h3>
+  <input type="text" id="ruralSearchInput" placeholder="جستجو در روستا / نام / تاریخ" oninput="renderRuralList()">
+  <div id="ruralListContainer"></div>
+</div>
+
 <div class="card">
   <h3>📅 آمار ماهانه (شمسی)</h3>
   <select id="monthSelect" onchange="renderMonthlyStats()"></select>
@@ -178,7 +205,6 @@
 <div class="footer-credit">سازنده و توسعه‌دهنده: اسماعیل عارف</div>
 
 <script>
-// ============ FIREBASE CONFIG ============
 var firebaseConfig = {
   apiKey: "AIzaSyCoyUsG_gJgTT0bTs_U4t_FApGttjzD5G0",
   authDomain: "tahvilyar.firebaseapp.com",
@@ -189,7 +215,6 @@ var firebaseConfig = {
 };
 var db = null;
 var onlineReady = false;
-// ========================================
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function() {
@@ -224,6 +249,7 @@ var DEFAULT_CATEGORIES = [
 var categories = [];
 var groups = [];
 var customers = [];
+var ruralDeliveries = [];
 var currentGroupTab = 'unsent';
 var currentDeliverId = null;
 var bulkDeliverIds = [];
@@ -256,6 +282,11 @@ function loadLocalData() {
     customers = cu ? JSON.parse(cu) : [];
     if (!Array.isArray(customers)) customers = [];
   } catch (e) { customers = []; }
+  try {
+    var rd = localStorage.getItem('tahvilyarRural');
+    ruralDeliveries = rd ? JSON.parse(rd) : [];
+    if (!Array.isArray(ruralDeliveries)) ruralDeliveries = [];
+  } catch (e) { ruralDeliveries = []; }
   try { delivererName = localStorage.getItem('tahvilyarDeliverer') || ''; } catch (e) { delivererName = ''; }
 }
 
@@ -264,6 +295,7 @@ function saveLocalData() {
     localStorage.setItem('tahvilyarCategories', JSON.stringify(categories));
     localStorage.setItem('tahvilyarGroups', JSON.stringify(groups));
     localStorage.setItem('tahvilyarCustomers', JSON.stringify(customers));
+    localStorage.setItem('tahvilyarRural', JSON.stringify(ruralDeliveries));
   } catch (e) { console.error('save local error', e); }
 }
 
@@ -279,6 +311,12 @@ function saveAll() {
   }
 }
 
+function saveRural() {
+  try {
+    localStorage.setItem('tahvilyarRural', JSON.stringify(ruralDeliveries));
+  } catch (e) { console.error('save rural error', e); }
+}
+
 function initFirebase() {
   try {
     firebase.initializeApp(firebaseConfig);
@@ -286,11 +324,9 @@ function initFirebase() {
     onlineReady = true;
     setSyncStatus('✅ متصل به فضای ابری', 'ok');
 
-    // بارگذاری داده‌های آنلاین
     db.collection('tahvilyar').doc('data').onSnapshot(function(doc){
       if (doc.exists) {
         var data = doc.data();
-        // اگه داده آنلاین جدیدتر بود، جایگزین کن
         if (data.lastUpdated && (!localStorage.getItem('tahvilyarLastSync') || data.lastUpdated > parseInt(localStorage.getItem('tahvilyarLastSync') || '0'))) {
           categories = data.categories || DEFAULT_CATEGORIES;
           groups = data.groups || [];
@@ -300,7 +336,6 @@ function initFirebase() {
           renderAll();
         }
       } else {
-        // اگه هنوز آنلاین نداده، اطلاعات محلی رو آپلود کن
         saveAll();
       }
     }, function(err){
@@ -442,6 +477,7 @@ function renderAll() {
   updateSummary();
   initMonthSelect();
   renderMonthlyStats();
+  renderRuralList();
 }
 
 function updateSummary() {
@@ -744,6 +780,74 @@ function showSignature(customerId) {
   document.body.insertAdjacentHTML('beforeend', html);
 }
 
+// ------ بخش روستایی ------
+function addRuralDelivery() {
+  var village = document.getElementById('ruralVillageSelect').value;
+  var name = document.getElementById('ruralName').value.trim();
+  var count = document.getElementById('ruralCount').value.trim();
+  var desc = document.getElementById('ruralDesc').value.trim();
+
+  if (!village) { alert("روستا رو انتخاب کن!"); return; }
+  if (!name) { alert("نام تحویل‌گیرنده رو وارد کن!"); return; }
+
+  var item = {
+    id: 'r' + Date.now() + Math.floor(Math.random()*1000),
+    village: village,
+    name: name,
+    count: count ? parseInt(count) : 0,
+    desc: desc,
+    timestamp: Date.now(),
+    dateLabel: getDateLabel(Date.now())
+  };
+
+  ruralDeliveries.unshift(item);
+  saveRural();
+
+  document.getElementById('ruralVillageSelect').value = '';
+  document.getElementById('ruralName').value = '';
+  document.getElementById('ruralCount').value = '';
+  document.getElementById('ruralDesc').value = '';
+
+  renderRuralList();
+  alert("✅ تحویل روستایی ثبت شد!");
+}
+
+function renderRuralList() {
+  var container = document.getElementById('ruralListContainer');
+  var q = document.getElementById('ruralSearchInput').value.trim();
+  var list = ruralDeliveries;
+  if (q) {
+    list = list.filter(function(r){
+      return r.village.indexOf(q) !== -1 || r.name.indexOf(q) !== -1 || r.dateLabel.indexOf(q) !== -1 || (r.desc && r.desc.indexOf(q) !== -1);
+    });
+  }
+  if (list.length === 0) { container.innerHTML = '<div class="empty-msg">هیچ تحویل روستایی ثبت نشده</div>'; return; }
+  var html = '';
+  for (var i = 0; i < list.length; i++) {
+    var r = list[i];
+    var countText = r.count ? ' | ' + r.count + ' بسته' : '';
+    var descText = r.desc ? '<br><span style="font-size:11px; color:#64748b;">📝 ' + r.desc + '</span>' : '';
+    html += '<div class="rural-item">'
+      + '<div class="info">'
+      + '<div class="name">🏘️ ' + r.village + ' - ' + r.name + '</div>'
+      + '<div class="meta">📅 ' + r.dateLabel + countText + '</div>'
+      + descText
+      + '</div>'
+      + '<button class="red" onclick="deleteRuralDelivery(\'' + r.id + '\')">🗑️</button>'
+      + '</div>';
+  }
+  container.innerHTML = html;
+}
+
+function deleteRuralDelivery(id) {
+  var pass = prompt("🔐 رمز مدیر:");
+  if (pass !== ADMIN_PASSWORD) { if (pass !== null) alert("رمز اشتباه!"); return; }
+  if (!confirm("این تحویل روستایی حذف بشه؟")) return;
+  ruralDeliveries = ruralDeliveries.filter(function(r){ return r.id !== id; });
+  saveRural();
+  renderRuralList();
+}
+
 function renderStats() {
   var container = document.getElementById('statsContainer');
   var html = '';
@@ -817,8 +921,8 @@ function askAdmin(action) {
   if (pass !== ADMIN_PASSWORD) { if (pass !== null) alert("رمز اشتباه!"); return; }
   if (action === 'clearAll') {
     if (confirm("همه اطلاعات پاک بشه؟")) {
-      groups = []; customers = [];
-      saveAll(); renderAll();
+      groups = []; customers = []; ruralDeliveries = [];
+      saveAll(); saveRural(); renderAll();
     }
   } else if (action === 'export') {
     exportCSV();
@@ -902,7 +1006,6 @@ function loadSignatureImage(event) {
   reader.readAsDataURL(file);
 }
 
-// راه‌اندازی
 loadLocalData();
 initCategorySelect();
 renderAll();
