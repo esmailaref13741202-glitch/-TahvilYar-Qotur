@@ -21,7 +21,7 @@
   input:focus, select:focus, textarea:focus { outline:none; border-color:var(--primary-light); box-shadow:0 0 0 3px rgba(59,130,246,.15); }
   button { background:var(--primary); color:#fff; border:none; font-weight:bold; cursor:pointer; }
   button:active { transform:scale(.98); opacity:.9; }
-  .green { background:var(--success); } .red { background:var(--danger); } .orange { background:var(--warning); } .gray { background:var(--muted); } .purple { background:#7c3aed; }
+  .green { background:var(--success); } .red { background:var(--danger); } .orange { background:var(--warning); } .gray { background:var(--muted); } .purple { background:#7c3aed; } .teal { background:#0d9488; }
   .row { display:flex; gap:8px; } .row > * { flex:1; }
   .hidden { display:none !important; }
   .package-item { background:#f8fafc; border:1px solid #e2e8f0; padding:10px; border-radius:10px; margin:8px 0; display:flex; flex-direction:column; gap:6px; }
@@ -45,12 +45,13 @@
   .badge-done { background:#dcfce7; color:#166534; }
   .badge-pending { background:#fef3c7; color:#92400e; }
   .badge-rural { background:#fce7f3; color:#9d174d; }
+  .badge-paid { background:#ccfbf1; color:#115e59; }
   .sync-status { text-align:center; font-size:12px; color:#16a34a; margin-bottom:8px; }
   .stat-row { display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px dashed var(--border); font-size:14px; }
   .stat-total { font-weight:bold; color:var(--primary); background:#eff6ff; padding:8px; border-radius:8px; margin-top:8px; }
   .empty-msg { text-align:center; color:var(--muted); padding:20px; font-size:14px; }
-  .tabs { display:flex; gap:6px; margin-bottom:10px; }
-  .tabs button { padding:10px; font-size:14px; }
+  .tabs { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
+  .tabs button { padding:10px; font-size:13px; flex:1; min-width:90px; }
   .tabs button.active { background:var(--primary); }
   .tabs button:not(.active) { background:#e2e8f0; color:#475569; }
   .modal { position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; padding:15px; z-index:1000; }
@@ -62,9 +63,6 @@
   textarea#bulkInput, input#trackingCode {
     direction:ltr; text-align:left; font-size:14px; font-family:monospace; letter-spacing:0.5px;
   }
-  .ocr-item { background:#f8fafc; border:1px solid #e2e8f0; padding:10px; border-radius:10px; margin:8px 0; display:flex; gap:8px; align-items:flex-start; }
-  .ocr-item input[type="checkbox"] { width:22px; height:22px; flex:0 0 auto; margin-top:4px; }
-  .ocr-item .ocr-info { flex:1; }
 </style>
 </head>
 <body>
@@ -97,7 +95,6 @@
   </div>
   <input type="file" id="screenshotInput" accept="image/*" multiple class="hidden" onchange="importFromScreenshots(event)">
   <div id="ocrProgress" style="text-align:center; font-size:13px; color:#1e40af; margin:8px 0;"></div>
-  <div id="ocrResults" style="margin-top:10px;"></div>
 </div>
 
 <!-- ثبت سریع روستایی -->
@@ -117,6 +114,23 @@
   <button class="green" onclick="addRuralPackage()">➕ ثبت بسته روستایی</button>
 </div>
 
+<!-- ثبت بسته پولی -->
+<div class="card">
+  <h3>💰 ثبت بسته پولی (پس‌کرایه)</h3>
+  <input type="text" id="paidName" placeholder="نام و نام خانوادگی تحویل‌گیرنده *">
+  <input type="tel" id="paidPhone" placeholder="شماره تلفن تحویل‌گیرنده *">
+  <select id="paidVillage">
+    <option value="">🏙️ شهری / بدون روستا</option>
+    <option value="چاوشقلی">📍 چاوشقلی</option>
+    <option value="رهال">📍 رهال</option>
+    <option value="زری">📍 زری</option>
+    <option value="حبش سفلی">📍 حبش سفلی</option>
+    <option value="حبش علیا">📍 حبش علیا</option>
+    <option value="گیرناویگ">📍 گیرناویگ</option>
+  </select>
+  <button class="teal" onclick="addPaidPackage()">➕ ثبت بسته پولی</button>
+</div>
+
 <!-- جستجو -->
 <div class="card" id="searchCard">
   <h3>🔍 جستجو و تحویل</h3>
@@ -133,6 +147,8 @@
   <div class="tabs">
     <button id="tabPending" class="active" onclick="switchTab('pending')">⏳ مانده (<span id="pendingCount">0</span>)</button>
     <button id="tabDelivered" onclick="switchTab('delivered')">✅ تحویل‌شده (<span id="deliveredCount">0</span>)</button>
+    <button id="tabPaid" onclick="switchTab('paid')">💰 پولی (<span id="paidCount">0</span>)</button>
+    <button id="tabRural" onclick="switchTab('rural')">🏘️ روستایی (<span id="ruralCount">0</span>)</button>
   </div>
   <select id="filterVillage" onchange="renderList()">
     <option value="">همه مناطق</option>
@@ -159,6 +175,12 @@
   <select id="monthSelect" onchange="renderMonthlyStats()"></select>
   <div id="monthlyStats"></div>
   <button onclick="askAdmin('monthlyCsv')" style="margin-top:10px;">📤 خروجی آمار این ماه</button>
+</div>
+
+<!-- آمار بسته‌های پولی -->
+<div class="card">
+  <h3>💰 آمار بسته‌های پولی (جدا از بقیه)</h3>
+  <div id="paidStats" style="font-size:14px"></div>
 </div>
 
 <!-- آمار کلی روستاها -->
@@ -273,7 +295,8 @@ function bulkImport() {
       signature: '',
       deliverTime: '',
       timestamp: Date.now(),
-      isRural: false
+      isRural: false,
+      isPaid: false
     });
     added++;
   });
@@ -296,16 +319,14 @@ async function pasteFromClipboard() {
   } catch (err) { alert("دسترسی به کلیپ‌بورد داده نشد."); }
 }
 
-// ------ OCR از چند اسکرین‌شات با تشخیص نام ------
+// ------ OCR از چند اسکرین‌شات ------
 async function importFromScreenshots(event) {
   const files = Array.from(event.target.files);
   if (files.length === 0) return;
 
   const progressBox = document.getElementById('ocrProgress');
-  const resultsBox = document.getElementById('ocrResults');
-  resultsBox.innerHTML = '';
-
-  let allItems = [];
+  const bulkInput = document.getElementById('bulkInput');
+  let allCodes = [];
   let processed = 0;
 
   for (const file of files) {
@@ -314,111 +335,24 @@ async function importFromScreenshots(event) {
 
     try {
       const dataUrl = await fileToDataUrl(file);
-      const result = await Tesseract.recognize(dataUrl, 'fas+eng', {
-        logger: (m) => {
-          if (m.status === 'recognizing text') {
-            progressBox.innerText = `⏳ عکس ${processed}/${files.length} - ${Math.round(m.progress*100)}%`;
-          }
-        }
-      });
-
-      const lines = result.data.text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-
-      lines.forEach((line, idx) => {
-        const codes = extractTrackingCodes(line);
-        codes.forEach(code => {
-          let name = extractNameFromLines(lines, idx, code);
-          allItems.push({ code, name });
-        });
-      });
+      const result = await Tesseract.recognize(dataUrl, 'eng');
+      const codes = extractTrackingCodes(result.data.text);
+      allCodes = allCodes.concat(codes);
     } catch (err) {
       console.error("خطا در عکس:", file.name, err);
     }
   }
 
-  const seen = new Set();
-  const unique = [];
-  allItems.forEach(item => {
-    if (!seen.has(item.code)) {
-      seen.add(item.code);
-      unique.push(item);
-    }
-  });
-
-  if (unique.length === 0) {
-    progressBox.innerText = "❌ هیچ کد معتبری پیدا نشد.";
+  const uniqueCodes = [...new Set(allCodes)];
+  if (uniqueCodes.length === 0) {
+    progressBox.innerText = "❌ هیچ کد معتبری در عکس‌ها پیدا نشد.";
     return;
   }
 
-  progressBox.innerText = `✅ ${unique.length} کد پیدا شد. اسم‌ها رو چک کن و اگه لازم بود اصلاح کن:`;
-
-  let html = '';
-  unique.forEach((item, idx) => {
-    html += `<div class="ocr-item">
-      <input type="checkbox" id="ocrChk${idx}" checked>
-      <div class="ocr-info">
-        <div class="code" style="font-weight:bold; direction:ltr; text-align:left; background:#f1f5f9; padding:6px 8px; border-radius:6px; font-family:monospace; font-size:13px;">${item.code}</div>
-        <input type="text" id="ocrName${idx}" value="${item.name || ''}" placeholder="نام صاحب بسته" style="margin:4px 0; font-size:14px;">
-      </div>
-    </div>`;
-  });
-  html += `<button class="green" onclick="commitOcrResults(${unique.length})">✅ افزودن موارد تیک‌خورده به لیست مانده</button>`;
-  resultsBox.innerHTML = html;
-
-  window._ocrUnique = unique;
+  bulkInput.value = uniqueCodes.join("\n");
+  progressBox.innerText = `✅ ${uniqueCodes.length} کد پیدا شد و در کادر پایین قرار گرفت. حالا روی «افزودن کدها» بزن.`;
+  bulkInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
   event.target.value = '';
-}
-
-function extractNameFromLines(lines, codeLineIdx, code) {
-  const ownLine = lines[codeLineIdx].replace(code, '').replace(/[0-9۰-۹]/g, '').replace(/[-|]/g, '').trim();
-  if (ownLine.length >= 2 && !/^[\s\-|]*$/.test(ownLine)) return ownLine;
-  if (codeLineIdx > 0) {
-    const prevLine = lines[codeLineIdx - 1].replace(/[0-9۰-۹]/g, '').replace(/[-|]/g, '').trim();
-    if (prevLine.length >= 2) return prevLine;
-  }
-  if (codeLineIdx < lines.length - 1) {
-    const nextLine = lines[codeLineIdx + 1].replace(/[0-9۰-۹]/g, '').replace(/[-|]/g, '').trim();
-    if (nextLine.length >= 2) return nextLine;
-  }
-  return '';
-}
-
-function commitOcrResults(count) {
-  let added = 0, duplicates = 0;
-  const unique = window._ocrUnique || [];
-
-  for (let i = 0; i < count; i++) {
-    const chk = document.getElementById('ocrChk' + i);
-    if (!chk || !chk.checked) continue;
-
-    const code = unique[i].code;
-    const name = document.getElementById('ocrName' + i).value.trim();
-
-    if (allCustomers.some(c => c.code === code)) { duplicates++; continue; }
-
-    allCustomers.unshift({
-      id: Date.now().toString() + Math.random().toString(36).substr(2, 4),
-      code: code,
-      name: name,
-      phone: '',
-      village: '',
-      status: 'pending',
-      signature: '',
-      deliverTime: '',
-      timestamp: Date.now(),
-      isRural: false
-    });
-    added++;
-  }
-
-  localStorage.setItem('tahvilyarData', JSON.stringify(allCustomers));
-  renderAll();
-  document.getElementById('ocrResults').innerHTML = '';
-  document.getElementById('ocrProgress').innerText = '';
-
-  let msg = `✅ ${added} بسته اضافه شد.`;
-  if (duplicates > 0) msg += `\n⚠️ ${duplicates} کد تکراری نادیده گرفته شد.`;
-  alert(msg);
 }
 
 function fileToDataUrl(file) {
@@ -451,17 +385,51 @@ function addRuralPackage() {
     signature: '',
     deliverTime: '',
     timestamp: Date.now(),
-    isRural: true
+    isRural: true,
+    isPaid: false
   });
 
   localStorage.setItem('tahvilyarData', JSON.stringify(allCustomers));
-
   document.getElementById('ruralVillage').value = '';
   document.getElementById('ruralName').value = '';
   document.getElementById('ruralPhone').value = '';
 
   renderAll();
   alert("✅ بسته روستایی ثبت شد!");
+}
+
+// ------ ثبت بسته پولی ------
+function addPaidPackage() {
+  const name = document.getElementById('paidName').value.trim();
+  const phone = document.getElementById('paidPhone').value.trim();
+  const village = document.getElementById('paidVillage').value;
+
+  if (!name) { alert("نام تحویل‌گیرنده رو وارد کن!"); return; }
+  if (!phone) { alert("شماره تلفن تحویل‌گیرنده رو وارد کن!"); return; }
+
+  const paidId = 'PAID-' + Date.now().toString().slice(-6) + '-' + Math.floor(Math.random() * 100);
+
+  allCustomers.unshift({
+    id: Date.now().toString() + Math.random().toString(36).substr(2, 4),
+    code: paidId,
+    name: name,
+    phone: phone,
+    village: village,
+    status: 'pending',
+    signature: '',
+    deliverTime: '',
+    timestamp: Date.now(),
+    isRural: false,
+    isPaid: true
+  });
+
+  localStorage.setItem('tahvilyarData', JSON.stringify(allCustomers));
+  document.getElementById('paidName').value = '';
+  document.getElementById('paidPhone').value = '';
+  document.getElementById('paidVillage').value = '';
+
+  renderAll();
+  alert("✅ بسته پولی ثبت شد!");
 }
 
 // ------ جستجو ------
@@ -489,19 +457,27 @@ function searchData() {
     const statusBadge = c.status === 'delivered'
       ? '<span class="badge badge-done">تحویل شده</span>'
       : '<span class="badge badge-pending">مانده</span>';
-    const ruralBadge = c.isRural ? '<span class="badge badge-rural">روستایی</span>' : '';
+    const typeBadge = c.isPaid
+      ? '<span class="badge badge-paid">پولی</span>'
+      : c.isRural
+        ? '<span class="badge badge-rural">روستایی</span>'
+        : '';
     const dateStr = new Date(c.timestamp).toLocaleString('fa-IR');
-    const codeDisplay = c.isRural ? '🏘️ بسته روستایی - بدون کد رهگیری' : c.code;
+    const codeDisplay = c.isPaid
+      ? '💰 بسته پولی'
+      : c.isRural
+        ? '🏘️ بسته روستایی'
+        : c.code;
 
     html += `<div class="search-result-item" style="${results.length === 1 ? 'border:2px solid #16a34a; background:#f0fdf4;' : ''}">
       <div class="info">
         <div class="code">${codeDisplay}</div>
         <div class="date" style="font-size:11px; color:#64748b;">📅 ورود: ${dateStr}</div>
         <div>${c.name || '---'} | ${c.phone || '---'}</div>
-        <div>${statusBadge} ${ruralBadge} ${c.village ? '<span class="badge-village">'+c.village+'</span>' : '<span class="badge">شهری</span>'}</div>
+        <div>${statusBadge} ${typeBadge} ${c.village ? '<span class="badge-village">'+c.village+'</span>' : '<span class="badge">شهری</span>'}</div>
       </div>
       <div class="actions">
-        <button class="edit-btn" onclick="editCode('${c.id}')">✏️ ویرایش کد</button>
+        ${(!c.isRural && !c.isPaid) ? `<button class="edit-btn" onclick="editCode('${c.id}')">✏️ ویرایش کد</button>` : ''}
         ${c.status === 'pending'
           ? `<button class="green" onclick="openSignModal('${c.id}')">✍️ تحویل</button>`
           : `<button class="gray" onclick="showSignature('${c.id}')">👁️ امضا</button>`}
@@ -518,35 +494,44 @@ function switchTab(tab) {
   currentTab = tab;
   document.getElementById('tabPending').classList.toggle('active', tab === 'pending');
   document.getElementById('tabDelivered').classList.toggle('active', tab === 'delivered');
+  document.getElementById('tabPaid').classList.toggle('active', tab === 'paid');
+  document.getElementById('tabRural').classList.toggle('active', tab === 'rural');
   renderList();
 }
 
 function renderList() {
   const filter = document.getElementById('filterVillage').value;
-  let list = allCustomers.filter(c => c.status === currentTab);
+  let list;
+  if (currentTab === 'pending') list = allCustomers.filter(c => c.status === 'pending' && !c.isPaid && !c.isRural);
+  else if (currentTab === 'delivered') list = allCustomers.filter(c => c.status === 'delivered' && !c.isPaid && !c.isRural);
+  else if (currentTab === 'paid') list = allCustomers.filter(c => c.isPaid);
+  else if (currentTab === 'rural') list = allCustomers.filter(c => c.isRural);
+
   if (filter === 'none') list = list.filter(c => !c.village);
   else if (filter) list = list.filter(c => c.village === filter);
 
-  document.getElementById('pendingCount').innerText = allCustomers.filter(c => c.status === 'pending').length;
-  document.getElementById('deliveredCount').innerText = allCustomers.filter(c => c.status === 'delivered').length;
+  document.getElementById('pendingCount').innerText = allCustomers.filter(c => c.status === 'pending' && !c.isPaid && !c.isRural).length;
+  document.getElementById('deliveredCount').innerText = allCustomers.filter(c => c.status === 'delivered' && !c.isPaid && !c.isRural).length;
+  document.getElementById('paidCount').innerText = allCustomers.filter(c => c.isPaid).length;
+  document.getElementById('ruralCount').innerText = allCustomers.filter(c => c.isRural).length;
 
   const container = document.getElementById('packageListContainer');
   if (list.length === 0) { container.innerHTML = '<div class="empty-msg">لیست خالیه</div>'; return; }
   let html = '';
   list.forEach(c => {
     const dateStr = new Date(c.timestamp).toLocaleString('fa-IR');
-    const ruralBadge = c.isRural ? '<span class="badge badge-rural">روستایی</span>' : '';
-    const codeDisplay = c.isRural ? '🏘️ بسته روستایی - بدون کد رهگیری' : c.code;
+    const typeBadge = c.isPaid ? '<span class="badge badge-paid">پولی</span>' : (c.isRural ? '<span class="badge badge-rural">روستایی</span>' : '');
+    const codeDisplay = c.isPaid ? '💰 بسته پولی' : (c.isRural ? '🏘️ بسته روستایی' : c.code);
 
     html += `<div class="package-item">
       <div>
         <div class="code">${codeDisplay}</div>
         <div class="date">📅 ورود: ${dateStr}</div>
         <div>${c.name || '---'} | ${c.phone || '---'}</div>
-        <div>${ruralBadge} ${c.village ? '<span class="badge-village">'+c.village+'</span>' : '<span class="badge">شهری</span>'}</div>
+        <div>${typeBadge} ${c.village ? '<span class="badge-village">'+c.village+'</span>' : '<span class="badge">شهری</span>'}</div>
       </div>
       <div class="actions">
-        <button class="edit-btn" onclick="editCode('${c.id}')">✏️ ویرایش کد</button>
+        ${(!c.isRural && !c.isPaid) ? `<button class="edit-btn" onclick="editCode('${c.id}')">✏️ ویرایش کد</button>` : ''}
         ${c.status === 'pending'
           ? `<button class="green" onclick="openSignModal('${c.id}')">✍️ تحویل</button>`
           : `<button class="gray" onclick="showSignature('${c.id}')">👁️ امضا</button>`}
@@ -560,6 +545,7 @@ function renderAll() {
   renderList();
   renderPendingStats();
   renderVillageStats();
+  renderPaidStats();
   initMonthSelect();
   renderMonthlyStats();
 }
@@ -569,8 +555,8 @@ function editCode(id) {
   const c = allCustomers.find(x => x.id === id);
   if (!c) { alert("بسته پیدا نشد!"); return; }
 
-  if (c.isRural) {
-    alert("این بسته روستایی هست و کد رهگیری نداره. برای ویرایش، نام یا تلفن رو از طریق مدیر تغییر بده.");
+  if (c.isRural || c.isPaid) {
+    alert("این بسته کد رهگیری نداره.");
     return;
   }
 
@@ -585,20 +571,10 @@ function editCode(id) {
   const trimmed = newCode.trim();
 
   if (!trimmed) { alert("کد نمی‌تونه خالی باشه!"); return; }
-  if (trimmed.length < 12 || trimmed.length > 25) {
-    alert("کد باید بین ۱۲ تا ۲۵ رقم باشه!");
-    return;
-  }
-  if (!/^\d+$/.test(trimmed)) {
-    alert("کد باید فقط شامل اعداد باشه!");
-    return;
-  }
+  if (trimmed.length < 12 || trimmed.length > 25) { alert("کد باید بین ۱۲ تا ۲۵ رقم باشه!"); return; }
+  if (!/^\d+$/.test(trimmed)) { alert("کد باید فقط شامل اعداد باشه!"); return; }
   if (trimmed === c.code) { return; }
-
-  if (allCustomers.some(x => x.code === trimmed && x.id !== id)) {
-    alert("⚠️ این کد قبلاً برای بسته دیگه‌ای ثبت شده!");
-    return;
-  }
+  if (allCustomers.some(x => x.code === trimmed && x.id !== id)) { alert("⚠️ این کد قبلاً برای بسته دیگه‌ای ثبت شده!"); return; }
 
   c.code = trimmed;
   localStorage.setItem('tahvilyarData', JSON.stringify(allCustomers));
@@ -607,10 +583,10 @@ function editCode(id) {
   alert("✅ کد با موفقیت ویرایش شد.");
 }
 
-// ------ آمار مانده ------
+// ------ آمار مانده (بدون پولی و روستایی) ------
 function renderPendingStats() {
   const box = document.getElementById('pendingStats');
-  const pending = allCustomers.filter(c => c.status === 'pending');
+  const pending = allCustomers.filter(c => c.status === 'pending' && !c.isPaid && !c.isRural);
   const cityCount = pending.filter(c => !c.village).length;
   const total = pending.length;
 
@@ -623,10 +599,10 @@ function renderPendingStats() {
   box.innerHTML = html;
 }
 
-// ------ آمار کلی روستاها ------
+// ------ آمار کلی روستاها (تحویل‌شده عادی) ------
 function renderVillageStats() {
   const box = document.getElementById('villageStats');
-  const delivered = allCustomers.filter(c => c.status === 'delivered');
+  const delivered = allCustomers.filter(c => c.status === 'delivered' && !c.isPaid && !c.isRural);
   const cityCount = delivered.filter(c => !c.village).length;
 
   let html = `<div class="stat-total">✅ کل تحویل‌شده‌ها: <b>${delivered.length}</b> بسته</div>`;
@@ -638,10 +614,23 @@ function renderVillageStats() {
   box.innerHTML = html;
 }
 
+// ------ آمار بسته‌های پولی ------
+function renderPaidStats() {
+  const box = document.getElementById('paidStats');
+  const paid = allCustomers.filter(c => c.isPaid);
+  const paidPending = paid.filter(c => c.status === 'pending').length;
+  const paidDelivered = paid.filter(c => c.status === 'delivered').length;
+
+  let html = `<div class="stat-total">💰 کل بسته‌های پولی: <b>${paid.length}</b> بسته</div>`;
+  html += `<div class="stat-row"><span>⏳ مانده</span><span><b>${paidPending}</b> بسته</span></div>`;
+  html += `<div class="stat-row"><span>✅ تحویل‌شده</span><span><b>${paidDelivered}</b> بسته</span></div>`;
+  box.innerHTML = html;
+}
+
 function initMonthSelect() {
   const sel = document.getElementById('monthSelect');
   const months = new Set();
-  allCustomers.filter(c => c.status === 'delivered').forEach(c => {
+  allCustomers.filter(c => c.status === 'delivered' && !c.isPaid && !c.isRural).forEach(c => {
     months.add(getMonthKey(c.deliverTimestamp || c.timestamp));
   });
   months.add(getMonthKey(Date.now()));
@@ -660,7 +649,7 @@ function renderMonthlyStats() {
   if (!key) { box.innerHTML = '<div class="empty-msg">ماهی ثبت نشده</div>'; return; }
   const monthly = allCustomers.filter(c => {
     const ts = c.deliverTimestamp || c.timestamp;
-    return c.status === 'delivered' && getMonthKey(ts) === key;
+    return c.status === 'delivered' && !c.isPaid && !c.isRural && getMonthKey(ts) === key;
   });
   const totalPkgs = monthly.length;
   const cityPkgs = monthly.filter(c => !c.village).length;
@@ -678,7 +667,7 @@ function exportMonthlyCSV() {
   if (!key) { alert("ماهی انتخاب نشده!"); return; }
   const monthly = allCustomers.filter(c => {
     const ts = c.deliverTimestamp || c.timestamp;
-    return c.status === 'delivered' && getMonthKey(ts) === key;
+    return c.status === 'delivered' && !c.isPaid && !c.isRural && getMonthKey(ts) === key;
   });
   if (monthly.length === 0) { alert("برای این ماه اطلاعاتی نیست!"); return; }
   let csv = `\uFEFFآمار ماه ${getMonthLabel(key)}\n`;
@@ -701,7 +690,8 @@ function exportCSV() {
   if (allCustomers.length === 0) { alert("لیست خالیه!"); return; }
   let csv = "\uFEFFکد رهگیری,نام تحویل‌گیرنده,تلفن تحویل‌گیرنده,منطقه,وضعیت,تاریخ ورود,زمان تحویل,نوع\n";
   allCustomers.forEach(c => {
-    csv += `"${c.code}","${c.name}","${c.phone}","${c.village || 'شهری'}","${c.status === 'delivered' ? 'تحویل شده' : 'مانده'}","${new Date(c.timestamp).toLocaleString('fa-IR')}","${c.deliverTime || ''}","${c.isRural ? 'روستایی' : 'عادی'}"\n`;
+    const type = c.isPaid ? 'پولی' : (c.isRural ? 'روستایی' : 'عادی');
+    csv += `"${c.code}","${c.name}","${c.phone}","${c.village || 'شهری'}","${c.status === 'delivered' ? 'تحویل شده' : 'مانده'}","${new Date(c.timestamp).toLocaleString('fa-IR')}","${c.deliverTime || ''}","${type}"\n`;
   });
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
@@ -722,8 +712,9 @@ function clearAll() {
 function openSignModal(id) {
   currentDeliverCode = id;
   const c = allCustomers.find(x => x.id === id);
+  const codeText = c.isPaid ? 'بسته پولی' : (c.isRural ? 'بسته روستایی' : c.code);
   document.getElementById('signModalInfo').innerHTML = `
-    کد: <b style="direction:ltr; display:inline-block;">${c.isRural ? 'بسته روستایی' : c.code}</b>
+    کد/نوع: <b style="direction:ltr; display:inline-block;">${codeText}</b>
   `;
   document.getElementById('deliverName').value = c.name || '';
   document.getElementById('deliverPhone').value = c.phone || '';
@@ -767,9 +758,10 @@ function confirmDelivery() {
 function showSignature(id) {
   const c = allCustomers.find(x => x.id === id);
   if (!c || !c.signature) return;
+  const codeText = c.isPaid ? 'بسته پولی' : (c.isRural ? 'بسته روستایی' : c.code);
   let html = `<div class="modal" onclick="this.remove()"><div class="modal-content">
     <h3>اطلاعات تحویل</h3>
-    <p><b>کد:</b> <span style="direction:ltr; display:inline-block;">${c.isRural ? 'بسته روستایی' : c.code}</span></p>
+    <p><b>کد/نوع:</b> <span style="direction:ltr; display:inline-block;">${codeText}</span></p>
     <p><b>نام تحویل‌گیرنده:</b> ${c.name || '---'}</p>
     <p><b>تلفن:</b> ${c.phone || '---'}</p>
     <p><b>زمان تحویل:</b> ${c.deliverTime}</p>
