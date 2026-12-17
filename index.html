@@ -104,6 +104,7 @@
     <select id="summaryCategoryFilter" onchange="updateSummary()"></select>
     <button class="purple" onclick="showPendingList()">📋 مانده‌ها</button>
   </div>
+  <button class="green" onclick="forceSync()" style="margin-top:6px; font-size:13px;">🔄 دریافت اطلاعات از فضای ابری (Sync)</button>
 </div>
 
 <div id="delivererStatus" style="text-align:center; font-size:11px; color:#64748b; margin-bottom:8px;"></div>
@@ -209,6 +210,7 @@ var firebaseConfig = {
 };
 var db = null;
 var onlineReady = false;
+var isSyncing = false;
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function() {
@@ -311,6 +313,36 @@ function saveRural() {
   } catch (e) { console.error('save rural error', e); }
 }
 
+// دریافت مستقیم از فضای ابری (دکمه Sync)
+function forceSync() {
+  if (!onlineReady || !db) {
+    alert("اتصال به فضای ابری برقرار نیست! اینترنت رو چک کن.");
+    return;
+  }
+  isSyncing = true;
+  setSyncStatus('⏳ در حال دریافت اطلاعات از فضای ابری...', 'warn');
+  db.collection('tahvilyar').doc('data').get().then(function(doc){
+    if (doc.exists) {
+      var data = doc.data();
+      categories = data.categories || DEFAULT_CATEGORIES;
+      groups = data.groups || [];
+      customers = data.customers || [];
+      saveLocalData();
+      renderAll();
+      setSyncStatus('✅ اطلاعات از فضای ابری دریافت شد', 'ok');
+      alert("✅ اطلاعات با موفقیت دریافت شد!\n📦 کل: " + customers.length + "\n📋 گروه‌ها: " + groups.length);
+    } else {
+      setSyncStatus('⚠️ اطلاعاتی در فضای ابری نیست', 'warn');
+      alert("اطلاعاتی در فضای ابری پیدا نشد.");
+    }
+    isSyncing = false;
+  }).catch(function(err){
+    setSyncStatus('❌ خطا در دریافت اطلاعات', 'err');
+    alert("خطا در دریافت: " + err.message);
+    isSyncing = false;
+  });
+}
+
 function initFirebase() {
   try {
     firebase.initializeApp(firebaseConfig);
@@ -318,22 +350,16 @@ function initFirebase() {
     onlineReady = true;
     setSyncStatus('✅ متصل به فضای ابری', 'ok');
 
+    // همگام‌سازی خودکار: هر بار که اطلاعات ابری تغییر کرد، بدون شرط جایگزین کن
     db.collection('tahvilyar').doc('data').onSnapshot(function(doc){
       if (doc.exists) {
         var data = doc.data();
-        var localGroupsCount = groups.length;
-        var onlineGroupsCount = (data.groups || []).length;
-        var localCustomersCount = customers.length;
-        var onlineCustomersCount = (data.customers || []).length;
-
-        // اگه آنلاین داده بیشتری داره یا محلی خالیه، جایگزین کن
-        if (onlineGroupsCount > localGroupsCount || onlineCustomersCount > localCustomersCount || localGroupsCount === 0) {
-          categories = data.categories || DEFAULT_CATEGORIES;
-          groups = data.groups || [];
-          customers = data.customers || [];
-          saveLocalData();
-          renderAll();
-        }
+        // همیشه جایگزین کن (چون آخرین نسخه ابری همیشه معتبرتره)
+        categories = data.categories || DEFAULT_CATEGORIES;
+        groups = data.groups || [];
+        customers = data.customers || [];
+        saveLocalData();
+        renderAll();
       } else {
         // اگه آنلاین خالیه و محلی داده داریم، آپلود کن
         if (groups.length > 0 || customers.length > 0) {
@@ -782,16 +808,13 @@ function showSignature(customerId) {
   document.body.insertAdjacentHTML('beforeend', html);
 }
 
-// ------ بخش روستایی ------
 function addRuralDelivery() {
   var village = document.getElementById('ruralVillageSelect').value;
   var name = document.getElementById('ruralName').value.trim();
   var count = document.getElementById('ruralCount').value.trim();
   var desc = document.getElementById('ruralDesc').value.trim();
-
   if (!village) { alert("روستا رو انتخاب کن!"); return; }
   if (!name) { alert("نام تحویل‌گیرنده رو وارد کن!"); return; }
-
   var item = {
     id: 'r' + Date.now() + Math.floor(Math.random()*1000),
     village: village,
@@ -801,15 +824,12 @@ function addRuralDelivery() {
     timestamp: Date.now(),
     dateLabel: getDateLabel(Date.now())
   };
-
   ruralDeliveries.unshift(item);
   saveRural();
-
   document.getElementById('ruralVillageSelect').value = '';
   document.getElementById('ruralName').value = '';
   document.getElementById('ruralCount').value = '';
   document.getElementById('ruralDesc').value = '';
-
   renderRuralList();
   alert("✅ تحویل روستایی ثبت شد!");
 }
