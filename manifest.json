@@ -1,10 +1,10 @@
 {
   "name": "تحویل‌یار پست",
   "short_name": "تحویل‌یار",
-  "description": "برنامه ثبت و تحویل بسته‌های پستی",
+  "description": "مدیریت ساده گروه‌های پستی",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#eef2f7",
+  "background_color": "#f0f4f8",
   "theme_color": "#2563eb",
   "orientation": "portrait",
   "lang": "fa",
@@ -13,7 +13,8 @@
     {
       "src": "https://cdn-icons-png.flaticon.com/512/411/411763.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "https://cdn-icons-png.flaticon.com/512/411/411763.png",
