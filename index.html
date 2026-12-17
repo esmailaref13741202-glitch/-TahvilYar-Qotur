@@ -543,7 +543,6 @@ function clearSignature() {
 function getSignatureData() { if (signatureImageData) return signatureImageData; return hasSignature ? canvas.toDataURL('image/png') : ''; }
 function loadSignatureImage(event) { const file = event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = (e) => { signatureImageData = e.target.result; const p = document.getElementById('signatureImagePreview'); p.src = signatureImageData; p.style.display = 'block'; }; reader.readAsDataURL(file); }
 
-// راه‌اندازی
 initCategorySelect();
 renderAll();
 </script>
