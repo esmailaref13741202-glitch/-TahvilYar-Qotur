@@ -15,11 +15,11 @@
   .card { background:var(--card); border-radius:14px; padding:14px; margin-bottom:12px; box-shadow:0 2px 8px rgba(15,23,42,.06); }
   h3 { margin:0 0 10px; font-size:15px; color:var(--primary); }
   input, select, button, textarea { width:100%; padding:12px; margin:6px 0; font-size:15px; border-radius:10px; border:1.5px solid var(--border); font-family:inherit; background:#fff; color:var(--text); }
-  textarea { min-height:100px; }
+  textarea { min-height:90px; }
   input:focus, select:focus, textarea:focus { outline:none; border-color:var(--primary); }
   button { background:var(--primary); color:#fff; border:none; font-weight:bold; cursor:pointer; }
   button:active { transform:scale(.98); opacity:.9; }
-  .green { background:var(--success); } .red { background:var(--danger); } .gray { background:var(--muted); } .purple { background:var(--purple); }
+  .green { background:var(--success); } .red { background:var(--danger); } .gray { background:var(--muted); } .purple { background:var(--purple); } .orange { background:var(--warning); }
   .row { display:flex; gap:6px; } .row > * { flex:1; }
   .hidden { display:none !important; }
   .empty-msg { text-align:center; color:var(--muted); padding:20px; font-size:13px; }
@@ -27,20 +27,36 @@
   .tabs button { padding:8px; font-size:12px; flex:1; }
   .tabs button.active { background:var(--primary); }
   .tabs button:not(.active) { background:#e2e8f0; color:#475569; }
-  .group-card { background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:10px; margin:8px 0; }
-  .group-card .group-title { font-weight:bold; font-size:15px; margin-bottom:6px; color:var(--primary); }
-  .group-card .names-list { font-size:14px; line-height:1.8; white-space:pre-wrap; background:#fff; padding:8px; border-radius:8px; border:1px solid var(--border); }
-  .group-card .actions { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
-  .group-card .actions button { width:auto; padding:6px 10px; margin:0; font-size:12px; }
+
+  .group-box { border:1px solid var(--border); border-radius:10px; margin:8px 0; overflow:hidden; background:#f8fafc; }
+  .group-header { padding:10px 12px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; background:#f8fafc; }
+  .group-header .title { font-weight:bold; font-size:14px; color:var(--primary); }
+  .group-header .meta { font-size:11px; color:var(--muted); }
+  .group-header .arrow { font-size:14px; color:var(--muted); transition:transform .2s; }
+  .group-box.open .group-header .arrow { transform:rotate(180deg); }
+  .group-body { display:none; padding:10px 12px; background:#fff; border-top:1px solid var(--border); }
+  .group-box.open .group-body { display:block; }
+  .names-list { font-size:14px; line-height:1.9; white-space:pre-wrap; background:#f1f5f9; padding:8px; border-radius:8px; }
+  .group-actions { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+  .group-actions button { width:auto; padding:6px 10px; margin:0; font-size:12px; }
   .sent-badge { background:#dcfce7; color:#166534; padding:2px 8px; border-radius:999px; font-size:11px; }
+  .pending-badge { background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:999px; font-size:11px; }
+  .copied-badge { background:#e0e7ff; color:#3730a3; padding:2px 8px; border-radius:999px; font-size:11px; }
+
+  .search-result-item { background:#f8fafc; border:1px solid var(--border); padding:10px; border-radius:10px; margin:8px 0; display:flex; gap:8px; align-items:flex-start; font-size:14px; }
+  .search-result-item .chk { width:22px; height:22px; margin-top:4px; flex:0 0 auto; }
+  .search-result-item .info { flex:1; }
+  .search-result-item .info .name { font-weight:bold; }
+  .search-result-item .info .sub { font-size:12px; color:var(--muted); }
+  .search-result-item .actions button { width:auto; padding:6px 10px; margin:2px; font-size:12px; }
+
   .stat-row { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed var(--border); font-size:14px; }
   .stat-total { font-weight:bold; color:var(--primary); background:#eff6ff; padding:8px; border-radius:8px; margin-top:6px; font-size:14px; }
   .modal { position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; padding:15px; z-index:1000; }
   .modal-content { background:#fff; border-radius:14px; padding:16px; width:100%; max-width:420px; max-height:90vh; overflow-y:auto; }
   #signaturePad { border:2px dashed #94a3b8; border-radius:12px; width:100%; height:160px; background:#fff; touch-action:none; }
-  .search-result-item { background:#f8fafc; border:1px solid var(--border); padding:10px; border-radius:10px; margin:8px 0; display:flex; justify-content:space-between; align-items:center; font-size:14px; }
-  .search-result-item .actions button { width:auto; padding:6px 10px; margin:2px; font-size:12px; }
   #signatureImagePreview { max-width:100%; border-radius:10px; margin-top:8px; border:1px solid var(--border); display:none; }
+  .footer-credit { text-align:center; font-size:11px; color:var(--muted); padding:10px 0 20px; }
 </style>
 </head>
 <body>
@@ -49,6 +65,8 @@
   <h1>📦 تحویل‌یار پست</h1>
   <p>مدیریت ساده گروه‌های پستی</p>
 </header>
+
+<div id="delivererStatus" style="text-align:center; font-size:11px; color:#64748b; margin-bottom:8px;"></div>
 
 <div class="card">
   <h3>➕ ثبت گروه جدید</h3>
@@ -62,7 +80,7 @@
 </div>
 
 <div class="card">
-  <h3>📋 گروه‌ها (برای کپی به روبیکا)</h3>
+  <h3>📋 گروه‌ها</h3>
   <div class="tabs">
     <button id="tabUnsent" class="active" onclick="switchGroupTab('unsent')">📤 ارسال‌نشده</button>
     <button id="tabAll" onclick="switchGroupTab('all')">📚 همه</button>
@@ -74,6 +92,7 @@
   <h3>🔍 جستجو و تحویل</h3>
   <input type="text" id="searchInput" placeholder="بخشی از اسم یا عدد" oninput="searchData()">
   <div id="searchResults"></div>
+  <button class="green hidden" id="bulkDeliverBtn" onclick="openBulkSignModal()" style="margin-top:8px;">✍️ تحویل موارد انتخاب‌شده</button>
 </div>
 
 <div class="card">
@@ -86,6 +105,7 @@
     <button onclick="askAdmin('export')">📤 خروجی CSV</button>
     <button class="red" onclick="askAdmin('clearAll')">🗑️ پاک کردن همه</button>
   </div>
+  <button class="gray" onclick="askAdmin('setDeliverer')" style="margin-top:6px;">⚙️ تنظیم نام تحویل‌دهنده</button>
 </div>
 
 <div id="signModal" class="modal hidden">
@@ -108,6 +128,8 @@
     <button class="green" style="margin-top:10px;" onclick="confirmDelivery()">✅ تایید تحویل</button>
   </div>
 </div>
+
+<div class="footer-credit">سازنده و توسعه‌دهنده: اسماعیل عارف</div>
 
 <script>
 var ADMIN_PASSWORD = "1374";
@@ -139,7 +161,11 @@ var groups = [];
 var customers = [];
 var currentGroupTab = 'unsent';
 var currentDeliverId = null;
+var bulkDeliverIds = [];
 var signatureImageData = '';
+var openGroups = {};
+var delivererName = '';
+var selectedSearchIds = {};
 
 function loadData() {
   try {
@@ -159,6 +185,10 @@ function loadData() {
     customers = cu ? JSON.parse(cu) : [];
     if (!Array.isArray(customers)) customers = [];
   } catch (e) { customers = []; }
+
+  try {
+    delivererName = localStorage.getItem('tahvilyarDeliverer') || '';
+  } catch (e) { delivererName = ''; }
 }
 
 function saveAll() {
@@ -166,8 +196,15 @@ function saveAll() {
     localStorage.setItem('tahvilyarCategories', JSON.stringify(categories));
     localStorage.setItem('tahvilyarGroups', JSON.stringify(groups));
     localStorage.setItem('tahvilyarCustomers', JSON.stringify(customers));
-  } catch (e) {
-    alert("خطا در ذخیره‌سازی: " + e.message);
+  } catch (e) { alert("خطا در ذخیره‌سازی: " + e.message); }
+}
+
+function updateDelivererStatus() {
+  var el = document.getElementById('delivererStatus');
+  if (delivererName) {
+    el.textContent = '👤 تحویل‌دهنده: ' + delivererName;
+  } else {
+    el.textContent = '👤 نام تحویل‌دهنده تنظیم نشده (از دکمه تنظیمات پایین صفحه)';
   }
 }
 
@@ -218,10 +255,7 @@ function addGroup() {
     var catVal = document.getElementById('categorySelect').value;
     var namesText = document.getElementById('namesInput').value;
 
-    if (!namesText || namesText.trim() === '') {
-      alert("اسمی وارد نکردی!");
-      return;
-    }
+    if (!namesText || namesText.trim() === '') { alert("اسمی وارد نکردی!"); return; }
 
     var catIdx;
     if (catVal === 'new' || catVal === '') {
@@ -238,10 +272,7 @@ function addGroup() {
       document.getElementById('categorySelect').value = catIdx;
     } else {
       catIdx = parseInt(catVal);
-      if (isNaN(catIdx) || catIdx < 0 || catIdx >= categories.length) {
-        alert("دسته‌بندی معتبر نیست!");
-        return;
-      }
+      if (isNaN(catIdx) || catIdx < 0 || catIdx >= categories.length) { alert("دسته‌بندی معتبر نیست!"); return; }
     }
 
     var names = namesText.split('\n').map(function(l){ return l.trim(); }).filter(function(l){ return l.length > 0; });
@@ -252,10 +283,10 @@ function addGroup() {
     groups.unshift({
       id: newGroupId,
       categoryIdx: catIdx,
-      names: names,
       timestamp: Date.now(),
       dateLabel: getDateLabel(Date.now()),
-      sentToRubika: false
+      sentToRubika: false,
+      copied: false
     });
 
     for (var i = 0; i < names.length; i++) {
@@ -268,7 +299,8 @@ function addGroup() {
         deliverTimestamp: null,
         signature: '',
         deliverName: '',
-        deliverPhone: ''
+        deliverPhone: '',
+        deliveredBy: ''
       });
     }
 
@@ -286,12 +318,18 @@ function renderAll() {
   renderGroups();
   renderStats();
   searchData();
+  updateDelivererStatus();
 }
 
 function switchGroupTab(tab) {
   currentGroupTab = tab;
   document.getElementById('tabUnsent').classList.toggle('active', tab === 'unsent');
   document.getElementById('tabAll').classList.toggle('active', tab === 'all');
+  renderGroups();
+}
+
+function toggleGroup(groupId) {
+  openGroups[groupId] = !openGroups[groupId];
   renderGroups();
 }
 
@@ -308,18 +346,31 @@ function renderGroups() {
     var cat = categories[g.categoryIdx] || { name: 'نامشخص', emoji: '📌' };
     var gc = customers.filter(function(c){ return c.groupId === g.id; });
     var pending = gc.filter(function(c){ return !c.delivered; }).length;
+    var isOpen = openGroups[g.id] ? ' open' : '';
+
     var namesText = gc.map(function(c){ return c.name; }).join('\n');
 
-    html += '<div class="group-card">'
-      + '<div class="group-title">' + cat.emoji + ' ' + cat.name + ' - ' + g.dateLabel + ' ' + (g.sentToRubika ? '<span class="sent-badge">✅ ارسال شد</span>' : '') + '</div>'
+    var statusBadge = g.sentToRubika
+      ? '<span class="sent-badge">✅ ارسال شد</span>'
+      : (g.copied ? '<span class="copied-badge">📋 کپی شده</span>' : '');
+
+    html += '<div class="group-box' + isOpen + '">'
+      + '<div class="group-header" onclick="toggleGroup(\'' + g.id + '\')">'
+      + '<div>'
+      + '<div class="title">' + cat.emoji + ' ' + cat.name + ' - ' + g.dateLabel + '</div>'
+      + '<div class="meta">⏳ مانده: ' + pending + ' از ' + gc.length + ' ' + statusBadge + '</div>'
+      + '</div>'
+      + '<div class="arrow">▼</div>'
+      + '</div>'
+      + '<div class="group-body">'
       + '<div class="names-list">' + namesText + '</div>'
-      + '<div style="font-size:12px; color:#64748b; margin-top:4px;">مانده: ' + pending + ' از ' + gc.length + '</div>'
-      + '<div class="actions">'
+      + '<div class="group-actions">'
       + '<button class="green" onclick="copyGroupText(\'' + g.id + '\')">📋 کپی برای روبیکا</button>'
       + (g.sentToRubika
           ? '<button class="gray" onclick="unmarkSent(\'' + g.id + '\')">↩️ برگرداندن</button>'
-          : '<button class="gray" onclick="markSent(\'' + g.id + '\')">✅ ارسال شد</button>')
+          : '<button class="orange" onclick="markSent(\'' + g.id + '\')">✅ ارسال شد</button>')
       + '<button class="red" onclick="deleteGroup(\'' + g.id + '\')">🗑️ حذف گروه</button>'
+      + '</div>'
       + '</div></div>';
   }
   container.innerHTML = html;
@@ -328,12 +379,23 @@ function renderGroups() {
 function copyGroupText(groupId) {
   var g = groups.find(function(x){ return x.id === groupId; });
   if (!g) return;
+
+  if (g.sentToRubika) {
+    if (!confirm("⚠️ این گروه قبلاً ارسال شده!\nمطمئنی می‌خوای دوباره کپی کنی؟")) return;
+  } else if (g.copied) {
+    if (!confirm("⚠️ این گروه قبلاً کپی شده!\nمطمئنی می‌خوای دوباره کپی کنی؟")) return;
+  }
+
   var cat = categories[g.categoryIdx];
   var gc = customers.filter(function(c){ return c.groupId === g.id; });
   var copyText = cat.emoji + ' ' + cat.name + ' - ' + g.dateLabel + '\n' + gc.map(function(c){ return c.name; }).join('\n');
+
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(copyText).then(function(){
-      alert("✅ متن کپی شد.");
+      g.copied = true;
+      saveAll();
+      renderGroups();
+      alert("✅ متن کپی شد. حالا توی روبیکا پیست کن.\nبعدش روی «✅ ارسال شد» بزن.");
     }).catch(function(){
       alert("کپی نشد:\n" + copyText);
     });
@@ -344,7 +406,7 @@ function copyGroupText(groupId) {
 
 function markSent(groupId) {
   var g = groups.find(function(x){ return x.id === groupId; });
-  if (g) { g.sentToRubika = true; saveAll(); renderGroups(); }
+  if (g) { g.sentToRubika = true; g.copied = true; saveAll(); renderGroups(); }
 }
 function unmarkSent(groupId) {
   var g = groups.find(function(x){ return x.id === groupId; });
@@ -363,10 +425,21 @@ function deleteGroup(groupId) {
 function searchData() {
   var q = document.getElementById('searchInput').value.trim();
   var box = document.getElementById('searchResults');
-  if (!q) { box.innerHTML = ''; return; }
+  var bulkBtn = document.getElementById('bulkDeliverBtn');
+
+  if (!q) {
+    box.innerHTML = '';
+    bulkBtn.classList.add('hidden');
+    selectedSearchIds = {};
+    return;
+  }
 
   var results = customers.filter(function(c){ return c.name.indexOf(q) !== -1; });
-  if (results.length === 0) { box.innerHTML = '<div class="empty-msg">نتیجه‌ای پیدا نشد</div>'; return; }
+  if (results.length === 0) {
+    box.innerHTML = '<div class="empty-msg">نتیجه‌ای پیدا نشد</div>';
+    bulkBtn.classList.add('hidden');
+    return;
+  }
 
   results.sort(function(a, b){
     if (!a.delivered && b.delivered) return -1;
@@ -375,18 +448,33 @@ function searchData() {
   });
 
   var html = '';
+  var pendingCount = 0;
+  var selectedCount = 0;
+
   for (var i = 0; i < results.length; i++) {
     var c = results[i];
     var g = groups.find(function(x){ return x.id === c.groupId; });
     var cat = g ? categories[g.categoryIdx] : { emoji: '📌', name: 'نامشخص' };
+
     var badge = c.delivered
       ? '<span class="sent-badge">تحویل شده</span>'
-      : '<span style="background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:999px; font-size:11px;">مانده</span>';
+      : '<span class="pending-badge">مانده</span>';
+
+    var delivererInfo = '';
+    if (c.delivered && c.deliveredBy) {
+      delivererInfo = ' | تحویل‌دهنده: ' + c.deliveredBy;
+    }
+
+    if (!c.delivered) pendingCount++;
+    if (selectedSearchIds[c.id]) selectedCount++;
 
     html += '<div class="search-result-item">'
-      + '<div><div><b>' + c.name + '</b></div>'
-      + '<div style="font-size:12px; color:#64748b;">' + cat.emoji + ' ' + cat.name + (g ? ' - ' + g.dateLabel : '') + '</div>'
-      + '<div>' + badge + '</div></div>'
+      + (c.delivered ? '' : '<input type="checkbox" class="chk" id="chk_' + c.id + '" ' + (selectedSearchIds[c.id] ? 'checked' : '') + ' onchange="toggleSelect(\'' + c.id + '\')">')
+      + '<div class="info">'
+      + '<div class="name">' + c.name + '</div>'
+      + '<div class="sub">' + cat.emoji + ' ' + cat.name + (g ? ' - ' + g.dateLabel : '') + '</div>'
+      + '<div>' + badge + delivererInfo + '</div>'
+      + '</div>'
       + '<div class="actions">'
       + (!c.delivered
           ? '<button class="green" onclick="openSignModal(\'' + c.id + '\')">✍️ تحویل</button>'
@@ -394,6 +482,127 @@ function searchData() {
       + '</div></div>';
   }
   box.innerHTML = html;
+
+  if (pendingCount > 0) {
+    bulkBtn.classList.remove('hidden');
+    bulkBtn.textContent = selectedCount > 0
+      ? '✍️ تحویل ' + selectedCount + ' مورد انتخاب‌شده'
+      : '✍️ تحویل موارد انتخاب‌شده (اول تیک بزن)';
+    bulkBtn.disabled = selectedCount === 0;
+    bulkBtn.style.opacity = selectedCount === 0 ? '.5' : '1';
+  } else {
+    bulkBtn.classList.add('hidden');
+  }
+}
+
+function toggleSelect(customerId) {
+  if (selectedSearchIds[customerId]) delete selectedSearchIds[customerId];
+  else selectedSearchIds[customerId] = true;
+  searchData();
+}
+
+function openSignModal(customerId) {
+  currentDeliverId = customerId;
+  bulkDeliverIds = [];
+  var c = customers.find(function(x){ return x.id === customerId; });
+  if (!c) return;
+  var g = groups.find(function(x){ return x.id === c.groupId; });
+  var cat = g ? categories[g.categoryIdx] : { emoji: '📌', name: 'نامشخص' };
+  document.getElementById('signModalInfo').innerHTML = '<b>' + c.name + '</b><br>' + cat.emoji + ' ' + cat.name + (g ? ' - ' + g.dateLabel : '');
+  document.getElementById('deliverName').value = c.name || '';
+  document.getElementById('deliverPhone').value = c.deliverPhone || '';
+  document.getElementById('signModal').classList.remove('hidden');
+  setTimeout(function(){ resizeCanvas(); clearSignature(); }, 100);
+}
+
+function openBulkSignModal() {
+  var ids = Object.keys(selectedSearchIds);
+  if (ids.length === 0) { alert("اول مواردی که می‌خوای تحویل بدی رو تیک بزن!"); return; }
+
+  bulkDeliverIds = ids;
+  currentDeliverId = null;
+
+  var namesList = '';
+  for (var i = 0; i < ids.length; i++) {
+    var c = customers.find(function(x){ return x.id === ids[i]; });
+    if (c) namesList += '• ' + c.name + '\n';
+  }
+
+  document.getElementById('signModalInfo').innerHTML = '<b>' + ids.length + ' بسته برای تحویل گروهی:</b><br>' + namesList;
+  document.getElementById('deliverName').value = '';
+  document.getElementById('deliverPhone').value = '';
+  document.getElementById('signModal').classList.remove('hidden');
+  setTimeout(function(){ resizeCanvas(); clearSignature(); }, 100);
+}
+
+function closeSignModal() {
+  document.getElementById('signModal').classList.add('hidden');
+  currentDeliverId = null;
+  bulkDeliverIds = [];
+  clearSignature();
+}
+
+function confirmDelivery() {
+  var signature = getSignatureData();
+  if (!signature) { alert("امضا بگیر یا عکس بگیر!"); return; }
+  var deliverName = document.getElementById('deliverName').value.trim();
+  var deliverPhone = document.getElementById('deliverPhone').value.trim();
+  if (!deliverName || !deliverPhone) { alert("نام و تلفن تحویل‌گیرنده رو وارد کن!"); return; }
+  if (!delivererName) { alert("⚠️ اول نام تحویل‌دهنده رو از دکمه تنظیمات پایین صفحه تنظیم کن!"); return; }
+
+  var now = new Date().toLocaleString('fa-IR');
+  var ts = Date.now();
+
+  if (bulkDeliverIds.length > 0) {
+    var bulkCount = bulkDeliverIds.length;
+    for (var i = 0; i < bulkDeliverIds.length; i++) {
+      var c = customers.find(function(x){ return x.id === bulkDeliverIds[i]; });
+      if (!c || c.delivered) continue;
+      c.delivered = true;
+      c.deliverName = deliverName;
+      c.deliverPhone = deliverPhone;
+      c.signature = signature;
+      c.deliverTime = now;
+      c.deliverTimestamp = ts;
+      c.deliveredBy = delivererName;
+    }
+    selectedSearchIds = {};
+    saveAll();
+    closeSignModal();
+    renderAll();
+    alert("✅ " + bulkCount + " بسته با موفقیت تحویل شدند!");
+  } else if (currentDeliverId) {
+    var c = customers.find(function(x){ return x.id === currentDeliverId; });
+    if (!c) return;
+    if (c.delivered) { alert("قبلاً تحویل شده!"); closeSignModal(); return; }
+    c.delivered = true;
+    c.deliverName = deliverName;
+    c.deliverPhone = deliverPhone;
+    c.signature = signature;
+    c.deliverTime = now;
+    c.deliverTimestamp = ts;
+    c.deliveredBy = delivererName;
+    saveAll();
+    closeSignModal();
+    renderAll();
+    alert("✅ تحویل ثبت شد!");
+  }
+}
+
+function showSignature(customerId) {
+  var c = customers.find(function(x){ return x.id === customerId; });
+  if (!c || !c.signature) return;
+  var html = '<div class="modal" onclick="this.remove()"><div class="modal-content">'
+    + '<h3>اطلاعات تحویل</h3>'
+    + '<p><b>نام:</b> ' + c.name + '</p>'
+    + '<p><b>تحویل‌گیرنده:</b> ' + (c.deliverName || '---') + '</p>'
+    + '<p><b>تلفن:</b> ' + (c.deliverPhone || '---') + '</p>'
+    + '<p><b>تحویل‌دهنده:</b> ' + (c.deliveredBy || '---') + '</p>'
+    + '<p><b>زمان تحویل:</b> ' + c.deliverTime + '</p>'
+    + '<img src="' + c.signature + '" style="width:100%; border-radius:8px;">'
+    + '<button class="gray" onclick="this.closest(\'.modal\').remove()">بستن</button>'
+    + '</div></div>';
+  document.body.insertAdjacentHTML('beforeend', html);
 }
 
 function renderStats() {
@@ -433,77 +642,30 @@ function askAdmin(action) {
     }
   } else if (action === 'export') {
     exportCSV();
+  } else if (action === 'setDeliverer') {
+    var current = delivererName || '';
+    var newName = prompt("نام تحویل‌دهنده این گوشی رو وارد کن:\n(مثلاً «اسماعیل عارف» یا «لیلا محمدلو»)", current);
+    if (newName === null) return;
+    delivererName = newName.trim();
+    try { localStorage.setItem('tahvilyarDeliverer', delivererName); } catch (e) {}
+    updateDelivererStatus();
+    alert("✅ نام تحویل‌دهنده ثبت شد: " + (delivererName || '(خالی)'));
   }
 }
 
 function exportCSV() {
   if (customers.length === 0) { alert("لیست خالیه!"); return; }
-  var csv = "\uFEFFدسته,تاریخ گروه,نام مشتری,وضعیت,زمان تحویل,نام تحویل‌گیرنده,تلفن تحویل‌گیرنده\n";
+  var csv = "\uFEFFدسته,تاریخ گروه,نام مشتری,وضعیت,زمان تحویل,نام تحویل‌گیرنده,تلفن تحویل‌گیرنده,تحویل‌دهنده\n";
   customers.forEach(function(c){
     var g = groups.find(function(x){ return x.id === c.groupId; });
     var cat = g ? categories[g.categoryIdx] : { name: 'نامشخص' };
-    csv += '"' + cat.name + '","' + (g ? g.dateLabel : '') + '","' + c.name + '","' + (c.delivered ? 'تحویل شده' : 'مانده') + '","' + (c.deliverTime || '') + '","' + (c.deliverName || '') + '","' + (c.deliverPhone || '') + '"\n';
+    csv += '"' + cat.name + '","' + (g ? g.dateLabel : '') + '","' + c.name + '","' + (c.delivered ? 'تحویل شده' : 'مانده') + '","' + (c.deliverTime || '') + '","' + (c.deliverName || '') + '","' + (c.deliverPhone || '') + '","' + (c.deliveredBy || '') + '"\n';
   });
   var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   var link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
   link.download = 'tahvilyar_' + new Date().toISOString().slice(0,10) + '.csv';
   link.click();
-}
-
-function openSignModal(customerId) {
-  currentDeliverId = customerId;
-  var c = customers.find(function(x){ return x.id === customerId; });
-  if (!c) return;
-  var g = groups.find(function(x){ return x.id === c.groupId; });
-  var cat = g ? categories[g.categoryIdx] : { emoji: '📌', name: 'نامشخص' };
-  document.getElementById('signModalInfo').innerHTML = '<b>' + c.name + '</b><br>' + cat.emoji + ' ' + cat.name + (g ? ' - ' + g.dateLabel : '');
-  document.getElementById('deliverName').value = c.name || '';
-  document.getElementById('deliverPhone').value = c.deliverPhone || '';
-  document.getElementById('signModal').classList.remove('hidden');
-  setTimeout(function(){ resizeCanvas(); clearSignature(); }, 100);
-}
-
-function closeSignModal() {
-  document.getElementById('signModal').classList.add('hidden');
-  currentDeliverId = null;
-  clearSignature();
-}
-
-function confirmDelivery() {
-  var signature = getSignatureData();
-  if (!signature) { alert("امضا بگیر یا عکس بگیر!"); return; }
-  var deliverName = document.getElementById('deliverName').value.trim();
-  var deliverPhone = document.getElementById('deliverPhone').value.trim();
-  if (!deliverName || !deliverPhone) { alert("نام و تلفن تحویل‌گیرنده رو وارد کن!"); return; }
-  var c = customers.find(function(x){ return x.id === currentDeliverId; });
-  if (!c) return;
-  if (c.delivered) { alert("قبلاً تحویل شده!"); closeSignModal(); return; }
-  c.delivered = true;
-  c.deliverName = deliverName;
-  c.deliverPhone = deliverPhone;
-  c.signature = signature;
-  c.deliverTime = new Date().toLocaleString('fa-IR');
-  c.deliverTimestamp = Date.now();
-  saveAll();
-  closeSignModal();
-  renderAll();
-  alert("✅ تحویل ثبت شد!");
-}
-
-function showSignature(customerId) {
-  var c = customers.find(function(x){ return x.id === customerId; });
-  if (!c || !c.signature) return;
-  var html = '<div class="modal" onclick="this.remove()"><div class="modal-content">'
-    + '<h3>اطلاعات تحویل</h3>'
-    + '<p><b>نام:</b> ' + c.name + '</p>'
-    + '<p><b>تحویل‌گیرنده:</b> ' + (c.deliverName || '---') + '</p>'
-    + '<p><b>تلفن:</b> ' + (c.deliverPhone || '---') + '</p>'
-    + '<p><b>زمان تحویل:</b> ' + c.deliverTime + '</p>'
-    + '<img src="' + c.signature + '" style="width:100%; border-radius:8px;">'
-    + '<button class="gray" onclick="this.closest(\'.modal\').remove()">بستن</button>'
-    + '</div></div>';
-  document.body.insertAdjacentHTML('beforeend', html);
 }
 
 var canvas = document.getElementById('signaturePad');
