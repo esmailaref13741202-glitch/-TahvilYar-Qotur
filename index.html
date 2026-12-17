@@ -44,6 +44,7 @@
   .badge-village { background:#dcfce7; color:#166534; padding:3px 9px; border-radius:999px; font-size:12px; display:inline-block; }
   .badge-done { background:#dcfce7; color:#166534; }
   .badge-pending { background:#fef3c7; color:#92400e; }
+  .badge-rural { background:#fce7f3; color:#9d174d; }
   .sync-status { text-align:center; font-size:12px; color:#16a34a; margin-bottom:8px; }
   .stat-row { display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px dashed var(--border); font-size:14px; }
   .stat-total { font-weight:bold; color:var(--primary); background:#eff6ff; padding:8px; border-radius:8px; margin-top:8px; }
@@ -61,6 +62,9 @@
   textarea#bulkInput, input#trackingCode {
     direction:ltr; text-align:left; font-size:14px; font-family:monospace; letter-spacing:0.5px;
   }
+  .ocr-item { background:#f8fafc; border:1px solid #e2e8f0; padding:10px; border-radius:10px; margin:8px 0; display:flex; gap:8px; align-items:flex-start; }
+  .ocr-item input[type="checkbox"] { width:22px; height:22px; flex:0 0 auto; margin-top:4px; }
+  .ocr-item .ocr-info { flex:1; }
 </style>
 </head>
 <body>
@@ -93,7 +97,24 @@
   </div>
   <input type="file" id="screenshotInput" accept="image/*" multiple class="hidden" onchange="importFromScreenshots(event)">
   <div id="ocrProgress" style="text-align:center; font-size:13px; color:#1e40af; margin:8px 0;"></div>
-  <div id="screenshotResults"></div>
+  <div id="ocrResults" style="margin-top:10px;"></div>
+</div>
+
+<!-- ثبت سریع روستایی -->
+<div class="card">
+  <h3>🏘️ ثبت سریع بسته روستایی (بدون کد رهگیری)</h3>
+  <select id="ruralVillage">
+    <option value="">— انتخاب روستا —</option>
+    <option value="چاوشقلی">📍 چاوشقلی</option>
+    <option value="رهال">📍 رهال</option>
+    <option value="زری">📍 زری</option>
+    <option value="حبش سفلی">📍 حبش سفلی</option>
+    <option value="حبش علیا">📍 حبش علیا</option>
+    <option value="گیرناویگ">📍 گیرناویگ</option>
+  </select>
+  <input type="text" id="ruralName" placeholder="نام و نام خانوادگی تحویل‌گیرنده *">
+  <input type="tel" id="ruralPhone" placeholder="شماره تلفن (اختیاری)">
+  <button class="green" onclick="addRuralPackage()">➕ ثبت بسته روستایی</button>
 </div>
 
 <!-- جستجو -->
@@ -251,7 +272,8 @@ function bulkImport() {
       status: 'pending',
       signature: '',
       deliverTime: '',
-      timestamp: Date.now()
+      timestamp: Date.now(),
+      isRural: false
     });
     added++;
   });
@@ -274,14 +296,16 @@ async function pasteFromClipboard() {
   } catch (err) { alert("دسترسی به کلیپ‌بورد داده نشد."); }
 }
 
-// ------ OCR از چند اسکرین‌شات ------
+// ------ OCR از چند اسکرین‌شات با تشخیص نام ------
 async function importFromScreenshots(event) {
   const files = Array.from(event.target.files);
   if (files.length === 0) return;
 
   const progressBox = document.getElementById('ocrProgress');
-  const bulkInput = document.getElementById('bulkInput');
-  let allCodes = [];
+  const resultsBox = document.getElementById('ocrResults');
+  resultsBox.innerHTML = '';
+
+  let allItems = [];
   let processed = 0;
 
   for (const file of files) {
@@ -290,24 +314,111 @@ async function importFromScreenshots(event) {
 
     try {
       const dataUrl = await fileToDataUrl(file);
-      const result = await Tesseract.recognize(dataUrl, 'eng');
-      const codes = extractTrackingCodes(result.data.text);
-      allCodes = allCodes.concat(codes);
+      const result = await Tesseract.recognize(dataUrl, 'fas+eng', {
+        logger: (m) => {
+          if (m.status === 'recognizing text') {
+            progressBox.innerText = `⏳ عکس ${processed}/${files.length} - ${Math.round(m.progress*100)}%`;
+          }
+        }
+      });
+
+      const lines = result.data.text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+
+      lines.forEach((line, idx) => {
+        const codes = extractTrackingCodes(line);
+        codes.forEach(code => {
+          let name = extractNameFromLines(lines, idx, code);
+          allItems.push({ code, name });
+        });
+      });
     } catch (err) {
       console.error("خطا در عکس:", file.name, err);
     }
   }
 
-  const uniqueCodes = [...new Set(allCodes)];
+  const seen = new Set();
+  const unique = [];
+  allItems.forEach(item => {
+    if (!seen.has(item.code)) {
+      seen.add(item.code);
+      unique.push(item);
+    }
+  });
 
-  if (uniqueCodes.length === 0) {
-    progressBox.innerText = "❌ هیچ کد معتبری در عکس‌ها پیدا نشد.";
+  if (unique.length === 0) {
+    progressBox.innerText = "❌ هیچ کد معتبری پیدا نشد.";
     return;
   }
 
-  bulkInput.value = uniqueCodes.join("\n");
-  progressBox.innerText = `✅ ${uniqueCodes.length} کد یکتا از ${files.length} عکس پیدا شد. حالا روی «افزودن کدها» بزن.`;
+  progressBox.innerText = `✅ ${unique.length} کد پیدا شد. اسم‌ها رو چک کن و اگه لازم بود اصلاح کن:`;
+
+  let html = '';
+  unique.forEach((item, idx) => {
+    html += `<div class="ocr-item">
+      <input type="checkbox" id="ocrChk${idx}" checked>
+      <div class="ocr-info">
+        <div class="code" style="font-weight:bold; direction:ltr; text-align:left; background:#f1f5f9; padding:6px 8px; border-radius:6px; font-family:monospace; font-size:13px;">${item.code}</div>
+        <input type="text" id="ocrName${idx}" value="${item.name || ''}" placeholder="نام صاحب بسته" style="margin:4px 0; font-size:14px;">
+      </div>
+    </div>`;
+  });
+  html += `<button class="green" onclick="commitOcrResults(${unique.length})">✅ افزودن موارد تیک‌خورده به لیست مانده</button>`;
+  resultsBox.innerHTML = html;
+
+  window._ocrUnique = unique;
   event.target.value = '';
+}
+
+function extractNameFromLines(lines, codeLineIdx, code) {
+  const ownLine = lines[codeLineIdx].replace(code, '').replace(/[0-9۰-۹]/g, '').replace(/[-|]/g, '').trim();
+  if (ownLine.length >= 2 && !/^[\s\-|]*$/.test(ownLine)) return ownLine;
+  if (codeLineIdx > 0) {
+    const prevLine = lines[codeLineIdx - 1].replace(/[0-9۰-۹]/g, '').replace(/[-|]/g, '').trim();
+    if (prevLine.length >= 2) return prevLine;
+  }
+  if (codeLineIdx < lines.length - 1) {
+    const nextLine = lines[codeLineIdx + 1].replace(/[0-9۰-۹]/g, '').replace(/[-|]/g, '').trim();
+    if (nextLine.length >= 2) return nextLine;
+  }
+  return '';
+}
+
+function commitOcrResults(count) {
+  let added = 0, duplicates = 0;
+  const unique = window._ocrUnique || [];
+
+  for (let i = 0; i < count; i++) {
+    const chk = document.getElementById('ocrChk' + i);
+    if (!chk || !chk.checked) continue;
+
+    const code = unique[i].code;
+    const name = document.getElementById('ocrName' + i).value.trim();
+
+    if (allCustomers.some(c => c.code === code)) { duplicates++; continue; }
+
+    allCustomers.unshift({
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 4),
+      code: code,
+      name: name,
+      phone: '',
+      village: '',
+      status: 'pending',
+      signature: '',
+      deliverTime: '',
+      timestamp: Date.now(),
+      isRural: false
+    });
+    added++;
+  }
+
+  localStorage.setItem('tahvilyarData', JSON.stringify(allCustomers));
+  renderAll();
+  document.getElementById('ocrResults').innerHTML = '';
+  document.getElementById('ocrProgress').innerText = '';
+
+  let msg = `✅ ${added} بسته اضافه شد.`;
+  if (duplicates > 0) msg += `\n⚠️ ${duplicates} کد تکراری نادیده گرفته شد.`;
+  alert(msg);
 }
 
 function fileToDataUrl(file) {
@@ -319,6 +430,40 @@ function fileToDataUrl(file) {
   });
 }
 
+// ------ ثبت سریع روستایی ------
+function addRuralPackage() {
+  const village = document.getElementById('ruralVillage').value;
+  const name = document.getElementById('ruralName').value.trim();
+  const phone = document.getElementById('ruralPhone').value.trim();
+
+  if (!village) { alert("روستا رو انتخاب کن!"); return; }
+  if (!name) { alert("نام تحویل‌گیرنده رو وارد کن!"); return; }
+
+  const ruralId = 'ROSTAYI-' + Date.now().toString().slice(-6) + '-' + Math.floor(Math.random() * 100);
+
+  allCustomers.unshift({
+    id: Date.now().toString() + Math.random().toString(36).substr(2, 4),
+    code: ruralId,
+    name: name,
+    phone: phone,
+    village: village,
+    status: 'pending',
+    signature: '',
+    deliverTime: '',
+    timestamp: Date.now(),
+    isRural: true
+  });
+
+  localStorage.setItem('tahvilyarData', JSON.stringify(allCustomers));
+
+  document.getElementById('ruralVillage').value = '';
+  document.getElementById('ruralName').value = '';
+  document.getElementById('ruralPhone').value = '';
+
+  renderAll();
+  alert("✅ بسته روستایی ثبت شد!");
+}
+
 // ------ جستجو ------
 function searchData() {
   const q = document.getElementById('searchInput').value.trim();
@@ -326,7 +471,9 @@ function searchData() {
   if (!q) { box.innerHTML = ''; return; }
 
   const results = allCustomers.filter(c =>
-    c.code.includes(q) || (c.name && c.name.includes(q)) || (c.phone && c.phone.includes(q))
+    c.code.includes(q) ||
+    (c.name && c.name.includes(q)) ||
+    (c.phone && c.phone.includes(q))
   );
 
   if (results.length === 0) { box.innerHTML = '<div class="empty-msg">نتیجه‌ای پیدا نشد</div>'; return; }
@@ -342,14 +489,16 @@ function searchData() {
     const statusBadge = c.status === 'delivered'
       ? '<span class="badge badge-done">تحویل شده</span>'
       : '<span class="badge badge-pending">مانده</span>';
+    const ruralBadge = c.isRural ? '<span class="badge badge-rural">روستایی</span>' : '';
     const dateStr = new Date(c.timestamp).toLocaleString('fa-IR');
+    const codeDisplay = c.isRural ? '🏘️ بسته روستایی - بدون کد رهگیری' : c.code;
 
     html += `<div class="search-result-item" style="${results.length === 1 ? 'border:2px solid #16a34a; background:#f0fdf4;' : ''}">
       <div class="info">
-        <div class="code">${c.code}</div>
+        <div class="code">${codeDisplay}</div>
         <div class="date" style="font-size:11px; color:#64748b;">📅 ورود: ${dateStr}</div>
         <div>${c.name || '---'} | ${c.phone || '---'}</div>
-        <div>${statusBadge} ${c.village ? '<span class="badge-village">'+c.village+'</span>' : '<span class="badge">شهری</span>'}</div>
+        <div>${statusBadge} ${ruralBadge} ${c.village ? '<span class="badge-village">'+c.village+'</span>' : '<span class="badge">شهری</span>'}</div>
       </div>
       <div class="actions">
         <button class="edit-btn" onclick="editCode('${c.id}')">✏️ ویرایش کد</button>
@@ -386,12 +535,15 @@ function renderList() {
   let html = '';
   list.forEach(c => {
     const dateStr = new Date(c.timestamp).toLocaleString('fa-IR');
+    const ruralBadge = c.isRural ? '<span class="badge badge-rural">روستایی</span>' : '';
+    const codeDisplay = c.isRural ? '🏘️ بسته روستایی - بدون کد رهگیری' : c.code;
+
     html += `<div class="package-item">
       <div>
-        <div class="code">${c.code}</div>
+        <div class="code">${codeDisplay}</div>
         <div class="date">📅 ورود: ${dateStr}</div>
         <div>${c.name || '---'} | ${c.phone || '---'}</div>
-        <div>${c.village ? '<span class="badge-village">'+c.village+'</span>' : '<span class="badge">شهری</span>'}</div>
+        <div>${ruralBadge} ${c.village ? '<span class="badge-village">'+c.village+'</span>' : '<span class="badge">شهری</span>'}</div>
       </div>
       <div class="actions">
         <button class="edit-btn" onclick="editCode('${c.id}')">✏️ ویرایش کد</button>
@@ -414,14 +566,19 @@ function renderAll() {
 
 // ------ ویرایش کد (فقط مدیر) ------
 function editCode(id) {
+  const c = allCustomers.find(x => x.id === id);
+  if (!c) { alert("بسته پیدا نشد!"); return; }
+
+  if (c.isRural) {
+    alert("این بسته روستایی هست و کد رهگیری نداره. برای ویرایش، نام یا تلفن رو از طریق مدیر تغییر بده.");
+    return;
+  }
+
   const pass = prompt("🔐 رمز مدیر را برای ویرایش کد وارد کنید:");
   if (pass !== ADMIN_PASSWORD) {
     if (pass !== null) alert("❌ رمز اشتباه است! دسترسی ندارید.");
     return;
   }
-
-  const c = allCustomers.find(x => x.id === id);
-  if (!c) { alert("بسته پیدا نشد!"); return; }
 
   const newCode = prompt("کد رهگیری جدید را وارد کنید:\n(کد قبلی: " + c.code + ")", c.code);
   if (newCode === null) return;
@@ -542,9 +699,9 @@ function exportMonthlyCSV() {
 
 function exportCSV() {
   if (allCustomers.length === 0) { alert("لیست خالیه!"); return; }
-  let csv = "\uFEFFکد رهگیری,نام تحویل‌گیرنده,تلفن تحویل‌گیرنده,منطقه,وضعیت,تاریخ ورود,زمان تحویل\n";
+  let csv = "\uFEFFکد رهگیری,نام تحویل‌گیرنده,تلفن تحویل‌گیرنده,منطقه,وضعیت,تاریخ ورود,زمان تحویل,نوع\n";
   allCustomers.forEach(c => {
-    csv += `"${c.code}","${c.name}","${c.phone}","${c.village || 'شهری'}","${c.status === 'delivered' ? 'تحویل شده' : 'مانده'}","${new Date(c.timestamp).toLocaleString('fa-IR')}","${c.deliverTime || ''}"\n`;
+    csv += `"${c.code}","${c.name}","${c.phone}","${c.village || 'شهری'}","${c.status === 'delivered' ? 'تحویل شده' : 'مانده'}","${new Date(c.timestamp).toLocaleString('fa-IR')}","${c.deliverTime || ''}","${c.isRural ? 'روستایی' : 'عادی'}"\n`;
   });
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
@@ -566,7 +723,7 @@ function openSignModal(id) {
   currentDeliverCode = id;
   const c = allCustomers.find(x => x.id === id);
   document.getElementById('signModalInfo').innerHTML = `
-    کد: <b style="direction:ltr; display:inline-block;">${c.code}</b>
+    کد: <b style="direction:ltr; display:inline-block;">${c.isRural ? 'بسته روستایی' : c.code}</b>
   `;
   document.getElementById('deliverName').value = c.name || '';
   document.getElementById('deliverPhone').value = c.phone || '';
@@ -612,7 +769,7 @@ function showSignature(id) {
   if (!c || !c.signature) return;
   let html = `<div class="modal" onclick="this.remove()"><div class="modal-content">
     <h3>اطلاعات تحویل</h3>
-    <p><b>کد:</b> <span style="direction:ltr; display:inline-block;">${c.code}</span></p>
+    <p><b>کد:</b> <span style="direction:ltr; display:inline-block;">${c.isRural ? 'بسته روستایی' : c.code}</span></p>
     <p><b>نام تحویل‌گیرنده:</b> ${c.name || '---'}</p>
     <p><b>تلفن:</b> ${c.phone || '---'}</p>
     <p><b>زمان تحویل:</b> ${c.deliverTime}</p>
