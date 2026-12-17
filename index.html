@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>تحویل‌یار پست</title>
+<link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2563eb">
 <style>
   :root { --primary:#2563eb; --success:#16a34a; --danger:#dc2626; --warning:#ea580c; --purple:#7c3aed; --bg:#f0f4f8; --card:#fff; --text:#1e293b; --muted:#64748b; --border:#e2e8f0; }
@@ -28,7 +29,6 @@
   .tabs button.active { background:var(--primary); }
   .tabs button:not(.active) { background:#e2e8f0; color:#475569; }
 
-  /* باکس خلاصه بالای صفحه */
   .summary-box { position:sticky; top:0; z-index:50; background:#fff; border-radius:12px; padding:10px; margin-bottom:10px; box-shadow:0 4px 12px rgba(15,23,42,.12); }
   .summary-row { display:flex; gap:6px; text-align:center; }
   .summary-item { flex:1; padding:6px 2px; border-radius:8px; }
@@ -80,7 +80,6 @@
   <p>مدیریت ساده گروه‌های پستی</p>
 </header>
 
-<!-- باکس خلاصه همیشه‌نمایان -->
 <div class="summary-box">
   <div class="summary-row">
     <div class="summary-item summary-total">
@@ -131,7 +130,6 @@
   <button class="green hidden" id="bulkDeliverBtn" onclick="openBulkSignModal()" style="margin-top:8px;">✍️ تحویل موارد انتخاب‌شده</button>
 </div>
 
-<!-- آمار ماهانه -->
 <div class="card">
   <h3>📅 آمار ماهانه (شمسی)</h3>
   <select id="monthSelect" onchange="renderMonthlyStats()"></select>
@@ -175,6 +173,12 @@
 <div class="footer-credit">سازنده و توسعه‌دهنده: اسماعیل عارف</div>
 
 <script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('./sw.js').catch(function(e){ console.log('SW:', e); });
+  });
+}
+
 var ADMIN_PASSWORD = "1374";
 var DEFAULT_CATEGORIES = [
   { name: "بسته‌های عادی", emoji: "📦" },
@@ -382,7 +386,6 @@ function renderAll() {
 function updateSummary() {
   var filterVal = document.getElementById('summaryCategoryFilter').value;
   var list = customers;
-
   if (filterVal !== '') {
     var catIdx = parseInt(filterVal);
     list = list.filter(function(c){
@@ -390,11 +393,9 @@ function updateSummary() {
       return g && g.categoryIdx === catIdx;
     });
   }
-
   var total = list.length;
   var done = list.filter(function(c){ return c.delivered; }).length;
   var pending = total - done;
-
   document.getElementById('sumTotal').textContent = total;
   document.getElementById('sumDone').textContent = done;
   document.getElementById('sumPending').textContent = pending;
@@ -411,13 +412,11 @@ function showPendingList() {
     }
     return true;
   });
-
   if (list.length === 0) { alert("هیچ بسته مانده‌ای نیست!"); return; }
 
   var catLabel = catIdx !== null ? categories[catIdx].emoji + ' ' + categories[catIdx].name : 'همه دسته‌ها';
   var html = '<div class="modal" onclick="this.remove()"><div class="modal-content">'
     + '<h3>⏳ مانده‌های ' + catLabel + ' (' + list.length + ')</h3>';
-
   for (var i = 0; i < list.length; i++) {
     var c = list[i];
     var g = groups.find(function(x){ return x.id === c.groupId; });
@@ -485,17 +484,14 @@ function renderGroups() {
 function copyGroupText(groupId) {
   var g = groups.find(function(x){ return x.id === groupId; });
   if (!g) return;
-
   if (g.sentToRubika) {
     if (!confirm("⚠️ این گروه قبلاً ارسال شده!\nمطمئنی می‌خوای دوباره کپی کنی؟")) return;
   } else if (g.copied) {
     if (!confirm("⚠️ این گروه قبلاً کپی شده!\nمطمئنی می‌خوای دوباره کپی کنی؟")) return;
   }
-
   var cat = categories[g.categoryIdx];
   var gc = customers.filter(function(c){ return c.groupId === g.id; });
   var copyText = cat.emoji + ' ' + cat.name + ' - ' + g.dateLabel + '\n' + gc.map(function(c){ return c.name; }).join('\n');
-
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(copyText).then(function(){
       g.copied = true;
@@ -730,7 +726,6 @@ function renderStats() {
   container.innerHTML = html;
 }
 
-// ------ آمار ماهانه ------
 function initMonthSelect() {
   var sel = document.getElementById('monthSelect');
   var months = {};
