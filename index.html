@@ -22,7 +22,7 @@
   input:focus, select:focus, textarea:focus { outline:none; border-color:var(--primary); }
   button { background:var(--primary); color:#fff; border:none; font-weight:bold; cursor:pointer; }
   button:active { transform:scale(.98); opacity:.9; }
-  .green { background:var(--success); } .red { background:var(--danger); } .gray { background:var(--muted); } .purple { background:var(--purple); } .orange { background:var(--warning); }
+  .green { background:var(--success); } .red { background:var(--danger); } .gray { background:var(--muted); } .purple { background:var(--purple); } .orange { background:var(--warning); } .teal { background:#0d9488; }
   .row { display:flex; gap:6px; } .row > * { flex:1; }
   .hidden { display:none !important; }
   .empty-msg { text-align:center; color:var(--muted); padding:20px; font-size:13px; }
@@ -104,7 +104,6 @@
     <select id="summaryCategoryFilter" onchange="updateSummary()"></select>
     <button class="purple" onclick="showPendingList()">📋 مانده‌ها</button>
   </div>
-  <button class="green" onclick="forceSync()" style="margin-top:6px; font-size:13px;">🔄 دریافت اطلاعات از فضای ابری (Sync)</button>
 </div>
 
 <div id="delivererStatus" style="text-align:center; font-size:11px; color:#64748b; margin-bottom:8px;"></div>
@@ -150,7 +149,7 @@
   <input type="text" id="ruralName" placeholder="نام تحویل‌گیرنده (مثلاً علی)">
   <input type="number" id="ruralCount" placeholder="تعداد بسته (اختیاری)" min="1">
   <input type="text" id="ruralDesc" placeholder="توضیحات (اختیاری)">
-  <button class="teal" style="background:#0d9488;" onclick="addRuralDelivery()">➕ ثبت تحویل روستایی</button>
+  <button class="teal" onclick="addRuralDelivery()">➕ ثبت تحویل روستایی</button>
 
   <h3 style="margin-top:12px;">📋 لیست تحویل‌های روستایی</h3>
   <input type="text" id="ruralSearchInput" placeholder="جستجو در روستا / نام / تاریخ" oninput="renderRuralList()">
@@ -210,7 +209,6 @@ var firebaseConfig = {
 };
 var db = null;
 var onlineReady = false;
-var isSyncing = false;
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function() {
@@ -313,65 +311,68 @@ function saveRural() {
   } catch (e) { console.error('save rural error', e); }
 }
 
-// دریافت مستقیم از فضای ابری (دکمه Sync)
-function forceSync() {
-  if (!onlineReady || !db) {
-    alert("اتصال به فضای ابری برقرار نیست! اینترنت رو چک کن.");
-    return;
-  }
-  isSyncing = true;
-  setSyncStatus('⏳ در حال دریافت اطلاعات از فضای ابری...', 'warn');
-  db.collection('tahvilyar').doc('data').get().then(function(doc){
-    if (doc.exists) {
-      var data = doc.data();
-      categories = data.categories || DEFAULT_CATEGORIES;
-      groups = data.groups || [];
-      customers = data.customers || [];
-      saveLocalData();
-      renderAll();
-      setSyncStatus('✅ اطلاعات از فضای ابری دریافت شد', 'ok');
-      alert("✅ اطلاعات با موفقیت دریافت شد!\n📦 کل: " + customers.length + "\n📋 گروه‌ها: " + groups.length);
-    } else {
-      setSyncStatus('⚠️ اطلاعاتی در فضای ابری نیست', 'warn');
-      alert("اطلاعاتی در فضای ابری پیدا نشد.");
-    }
-    isSyncing = false;
-  }).catch(function(err){
-    setSyncStatus('❌ خطا در دریافت اطلاعات', 'err');
-    alert("خطا در دریافت: " + err.message);
-    isSyncing = false;
-  });
-}
-
 function initFirebase() {
   try {
     firebase.initializeApp(firebaseConfig);
     db = firebase.firestore();
-    onlineReady = true;
-    setSyncStatus('✅ متصل به فضای ابری', 'ok');
 
-    // همگام‌سازی خودکار: هر بار که اطلاعات ابری تغییر کرد، بدون شرط جایگزین کن
-    db.collection('tahvilyar').doc('data').onSnapshot(function(doc){
+    // فعال کردن حالت آفلاین (Persistence) تا بدون نت هم کار کنه
+    db.enablePersistence({ synchronizeTabs: true }).catch(function(err) {
+      console.log('Persistence error:', err);
+    });
+
+    // گوش دادن به تغییرات آنلاین
+    db.collection('tahvilyar').doc('data').onSnapshot(function(doc) {
+      onlineReady = true;
+      setSyncStatus('✅ متصل به فضای ابری', 'ok');
       if (doc.exists) {
         var data = doc.data();
-        // همیشه جایگزین کن (چون آخرین نسخه ابری همیشه معتبرتره)
         categories = data.categories || DEFAULT_CATEGORIES;
         groups = data.groups || [];
         customers = data.customers || [];
         saveLocalData();
         renderAll();
       } else {
-        // اگه آنلاین خالیه و محلی داده داریم، آپلود کن
         if (groups.length > 0 || customers.length > 0) {
           saveAll();
         }
       }
-    }, function(err){
-      console.error('snapshot error', err);
+    }, function(err) {
+      onlineReady = false;
+      setSyncStatus('⚠️ حالت آفلاین (اتصال قطع)', 'warn');
+      console.error('Snapshot error:', err);
+    });
+
+    // وقتی اینترنت وصل شد، خودکار سینک کن
+    window.addEventListener('online', function() {
+      setSyncStatus('🔄 در حال همگام‌سازی...', 'warn');
+      setTimeout(function() {
+        if (db) {
+          db.collection('tahvilyar').doc('data').get().then(function(doc) {
+            if (doc.exists) {
+              var data = doc.data();
+              categories = data.categories || DEFAULT_CATEGORIES;
+              groups = data.groups || [];
+              customers = data.customers || [];
+              saveLocalData();
+              renderAll();
+              setSyncStatus('✅ متصل به فضای ابری', 'ok');
+            }
+          }).catch(function(e) {
+            console.error('online sync error:', e);
+          });
+        }
+      }, 1000);
+    });
+
+    // وقتی اینترنت قطع شد، وضعیت رو آفلاین کن
+    window.addEventListener('offline', function() {
+      onlineReady = false;
       setSyncStatus('⚠️ حالت آفلاین (اتصال قطع)', 'warn');
     });
+
   } catch (e) {
-    console.error('Firebase init error', e);
+    console.error('Firebase init error:', e);
     setSyncStatus('⚠️ حالت آفلاین', 'warn');
   }
 }
