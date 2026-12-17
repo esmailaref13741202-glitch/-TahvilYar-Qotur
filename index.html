@@ -163,6 +163,9 @@ function loadSignatureImage(event){ const file=event.target.files[0]; if(!file) 
 
 // ------ Quagga2 Live Scanner ------
 function startLiveScan() {
+  // پاک کردن کد قبلی از کادر برای جلوگیری از قفل شدن
+  document.getElementById('trackingCode').value = '';
+
   const container = document.getElementById('scannerContainer');
   container.classList.add('active');
   container.innerHTML = '<div id="interactive" style="position:relative;"></div><button class="gray" onclick="stopLiveScan()" style="margin:6px;">بستن دوربین</button>';
@@ -203,6 +206,8 @@ function startLiveScan() {
     const code = result.codeResult.code;
     if (code && code.length >= 8) {
       if (navigator.vibrate) navigator.vibrate(100);
+      // پاک کردن کد قبلی قبل از ثبت کد جدید
+      document.getElementById('trackingCode').value = '';
       document.getElementById('trackingCode').value = code;
       stopLiveScan();
       addPackage();
@@ -213,6 +218,7 @@ function startLiveScan() {
 function stopLiveScan() {
   if (quaggaRunning) {
     Quagga.stop();
+    Quagga.offDetected();
     quaggaRunning = false;
   }
   const container = document.getElementById('scannerContainer');
@@ -229,6 +235,7 @@ function setStatus(msg) {
 function scanFromImage(event) {
   const file = event.target.files[0];
   if (!file) return;
+  document.getElementById('trackingCode').value = ''; // پاک کردن کد قبلی
   setStatus("⏳ در حال خواندن بارکد از عکس...");
   const reader = new FileReader();
   reader.onload = (e) => {
@@ -236,9 +243,7 @@ function scanFromImage(event) {
       src: e.target.result,
       numOfWorkers: 0,
       locate: true,
-      inputStream: {
-        size: 1600
-      },
+      inputStream: { size: 1600 },
       decoder: {
         readers: ["code_128_reader", "code_39_reader", "ean_reader", "codabar_reader"]
       }
@@ -256,7 +261,21 @@ function scanFromImage(event) {
   event.target.value = '';
 }
 
-function addPackage(){ const code=document.getElementById('trackingCode').value.trim(); if(!code){alert("کد رهگیری رو وارد کن یا اسکن کن!"); return;} if(packages.includes(code)){alert("این کد قبلاً اضافه شده!"); return;} packages.push(code); document.getElementById('trackingCode').value=''; renderPackages(); document.getElementById('trackingCode').focus(); }
+function addPackage(){
+  const code = document.getElementById('trackingCode').value.trim();
+  if(!code){ alert("کد رهگیری رو وارد کن یا اسکن کن!"); return; }
+  if(code.length < 8){ alert("کد رهگیری خیلی کوتاهه! دوباره اسکن کن."); return; }
+  if(packages.includes(code)){
+    alert("⚠️ این کد قبلاً برای این مشتری ثبت شده!\nاگه بسته جدیده، دوباره اسکن کن یا کد رو دستی وارد کن.");
+    document.getElementById('trackingCode').value = '';
+    return;
+  }
+  packages.push(code);
+  document.getElementById('trackingCode').value = '';
+  renderPackages();
+  document.getElementById('trackingCode').focus();
+}
+
 function renderPackages(){ const box=document.getElementById('packageList'); box.innerHTML=''; packages.forEach((code,i)=>{ const div=document.createElement('div'); div.className='package-item'; div.innerHTML=`<span>📦 ${code}</span><button class="red" onclick="removePackage(${i})">حذف</button>`; box.appendChild(div); }); }
 function removePackage(i){ packages.splice(i,1); renderPackages(); }
 
