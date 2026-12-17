@@ -50,7 +50,6 @@
   <p>مدیریت ساده گروه‌های پستی</p>
 </header>
 
-<!-- ثبت گروه جدید -->
 <div class="card">
   <h3>➕ ثبت گروه جدید</h3>
   <select id="categorySelect"></select>
@@ -58,11 +57,10 @@
     <input type="text" id="newCategoryInput" placeholder="نام دسته جدید">
     <input type="text" id="newCategoryEmoji" placeholder="ایموجی دسته (مثلاً 💳)">
   </div>
-  <textarea id="namesInput" placeholder="اسم‌ها رو اینجا پیست کن (هر خط یک اسم، مثلاً: خلیل‌زاده ۶۵۲۱)"></textarea>
+  <textarea id="namesInput" placeholder="اسم‌ها رو اینجا پیست کن (هر خط یک اسم، مثلاً: کاظم ۶۵۶۵)"></textarea>
   <button class="green" onclick="addGroup()">➕ ثبت گروه</button>
 </div>
 
-<!-- لیست گروه‌ها -->
 <div class="card">
   <h3>📋 گروه‌ها (برای کپی به روبیکا)</h3>
   <div class="tabs">
@@ -72,20 +70,17 @@
   <div id="groupsContainer"></div>
 </div>
 
-<!-- جستجو -->
 <div class="card">
   <h3>🔍 جستجو و تحویل</h3>
   <input type="text" id="searchInput" placeholder="بخشی از اسم یا عدد" oninput="searchData()">
   <div id="searchResults"></div>
 </div>
 
-<!-- آمار -->
 <div class="card">
   <h3>📊 آمار به تفکیک دسته</h3>
   <div id="statsContainer" style="font-size:14px"></div>
 </div>
 
-<!-- دکمه‌های مدیر -->
 <div class="card">
   <div class="row">
     <button onclick="askAdmin('export')">📤 خروجی CSV</button>
@@ -93,7 +88,6 @@
   </div>
 </div>
 
-<!-- مودال امضا -->
 <div id="signModal" class="modal hidden">
   <div class="modal-content">
     <h3>✍️ تحویل و امضای مشتری</h3>
