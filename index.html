@@ -30,7 +30,6 @@
   .tabs button { padding:8px; font-size:12px; flex:1; }
   .tabs button.active { background:var(--primary); }
   .tabs button:not(.active) { background:#e2e8f0; color:#475569; }
-
   .summary-box { position:sticky; top:0; z-index:50; background:#fff; border-radius:12px; padding:10px; margin-bottom:10px; box-shadow:0 4px 12px rgba(15,23,42,.12); }
   .summary-row { display:flex; gap:6px; text-align:center; }
   .summary-item { flex:1; padding:6px 2px; border-radius:8px; }
@@ -42,7 +41,6 @@
   .summary-controls { display:flex; gap:6px; margin-top:6px; }
   .summary-controls select { margin:0; padding:8px; font-size:13px; }
   .summary-controls button { margin:0; padding:8px 10px; font-size:12px; width:auto; }
-
   .group-box { border:1px solid var(--border); border-radius:10px; margin:8px 0; overflow:hidden; background:#f8fafc; }
   .group-header { padding:10px 12px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; background:#f8fafc; }
   .group-header .title { font-weight:bold; font-size:14px; color:var(--primary); }
@@ -57,17 +55,14 @@
   .sent-badge { background:#dcfce7; color:#166534; padding:2px 8px; border-radius:999px; font-size:11px; }
   .pending-badge { background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:999px; font-size:11px; }
   .copied-badge { background:#e0e7ff; color:#3730a3; padding:2px 8px; border-radius:999px; font-size:11px; }
-
   .search-result-item { background:#f8fafc; border:1px solid var(--border); padding:10px; border-radius:10px; margin:8px 0; display:flex; gap:8px; align-items:flex-start; font-size:14px; }
   .search-result-item .chk { width:22px; height:22px; margin-top:4px; flex:0 0 auto; }
   .search-result-item .info { flex:1; }
   .search-result-item .info .name { font-weight:bold; }
   .search-result-item .info .sub { font-size:12px; color:var(--muted); }
   .search-result-item .actions button { width:auto; padding:6px 10px; margin:2px; font-size:12px; }
-
   .stat-row { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed var(--border); font-size:14px; }
   .stat-total { font-weight:bold; color:var(--primary); background:#eff6ff; padding:8px; border-radius:8px; margin-top:6px; font-size:14px; }
-
   .modal { position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; padding:15px; z-index:1000; }
   .modal-content { background:#fff; border-radius:14px; padding:16px; width:100%; max-width:420px; max-height:90vh; overflow-y:auto; }
   #signaturePad { border:2px dashed #94a3b8; border-radius:12px; width:100%; height:160px; background:#fff; touch-action:none; }
@@ -140,7 +135,6 @@
   <button class="green hidden" id="bulkDeliverBtn" onclick="openBulkSignModal()" style="margin-top:8px;">✍️ تحویل موارد انتخاب‌شده</button>
 </div>
 
-<!-- بخش روستاها (کاملاً جدا) -->
 <div class="card">
   <h3>🏘️ ثبت تحویل روستایی (جدا از بسته‌ها)</h3>
   <select id="ruralVillageSelect">
@@ -327,16 +321,24 @@ function initFirebase() {
     db.collection('tahvilyar').doc('data').onSnapshot(function(doc){
       if (doc.exists) {
         var data = doc.data();
-        if (data.lastUpdated && (!localStorage.getItem('tahvilyarLastSync') || data.lastUpdated > parseInt(localStorage.getItem('tahvilyarLastSync') || '0'))) {
+        var localGroupsCount = groups.length;
+        var onlineGroupsCount = (data.groups || []).length;
+        var localCustomersCount = customers.length;
+        var onlineCustomersCount = (data.customers || []).length;
+
+        // اگه آنلاین داده بیشتری داره یا محلی خالیه، جایگزین کن
+        if (onlineGroupsCount > localGroupsCount || onlineCustomersCount > localCustomersCount || localGroupsCount === 0) {
           categories = data.categories || DEFAULT_CATEGORIES;
           groups = data.groups || [];
           customers = data.customers || [];
-          localStorage.setItem('tahvilyarLastSync', String(data.lastUpdated));
           saveLocalData();
           renderAll();
         }
       } else {
-        saveAll();
+        // اگه آنلاین خالیه و محلی داده داریم، آپلود کن
+        if (groups.length > 0 || customers.length > 0) {
+          saveAll();
+        }
       }
     }, function(err){
       console.error('snapshot error', err);
