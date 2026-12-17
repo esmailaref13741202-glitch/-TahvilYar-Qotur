@@ -540,4 +540,115 @@ function exportCSV() {
   });
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
-  link.href =
+  link.href = URL.createObjectURL(blob);
+  link.download = 'tahvilyar_' + new Date().toISOString().slice(0,10) + '.csv';
+  link.click();
+}
+
+function clearAll() {
+  if (confirm("همه اطلاعات پاک بشه؟ (غیرقابل بازگشت)")) {
+    allCustomers = [];
+    localStorage.setItem('tahvilyarData', '[]');
+    renderAll();
+  }
+}
+
+// ------ مودال امضا ------
+function openSignModal(id) {
+  currentDeliverCode = id;
+  const c = allCustomers.find(x => x.id === id);
+  document.getElementById('signModalInfo').innerHTML = `
+    کد: <b style="direction:ltr; display:inline-block;">${c.code}</b><br>
+    نام: ${c.name || '---'} | تلفن: ${c.phone || '---'}
+  `;
+  document.getElementById('signModal').classList.remove('hidden');
+  setTimeout(() => { resizeCanvas(); clearSignature(); }, 100);
+}
+
+function closeSignModal() {
+  document.getElementById('signModal').classList.add('hidden');
+  currentDeliverCode = null;
+  clearSignature();
+}
+
+function confirmDelivery() {
+  const signature = getSignatureData();
+  if (!signature) { alert("لطفاً امضا بگیر یا عکس بگیر!"); return; }
+  const c = allCustomers.find(x => x.id === currentDeliverCode);
+  if (!c) { alert("خطا!"); return; }
+  if (c.status === 'delivered') { alert("⚠️ این بسته قبلاً تحویل داده شده!"); closeSignModal(); return; }
+  c.status = 'delivered';
+  c.signature = signature;
+  c.deliverTime = new Date().toLocaleString('fa-IR');
+  c.deliverTimestamp = Date.now();
+  localStorage.setItem('tahvilyarData', JSON.stringify(allCustomers));
+  closeSignModal();
+  renderAll();
+  alert("✅ تحویل ثبت شد!");
+}
+
+function showSignature(id) {
+  const c = allCustomers.find(x => x.id === id);
+  if (!c || !c.signature) return;
+  let html = `<div class="modal" onclick="this.remove()"><div class="modal-content"><h3>امضای ${c.name || c.code}</h3><img src="${c.signature}" style="width:100%; border-radius:8px;"><p>زمان تحویل: ${c.deliverTime}</p><button class="gray" onclick="this.closest('.modal').remove()">بستن</button></div></div>`;
+  document.body.insertAdjacentHTML('beforeend', html);
+}
+
+// ------ امضا ------
+const canvas = document.getElementById('signaturePad');
+const ctx = canvas.getContext('2d');
+let drawing = false, hasSignature = false;
+
+function resizeCanvas() {
+  const ratio = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width === 0) return;
+  canvas.width = rect.width * ratio;
+  canvas.height = rect.height * ratio;
+  ctx.scale(ratio, ratio);
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#111827';
+}
+window.addEventListener('resize', resizeCanvas);
+setTimeout(resizeCanvas, 300);
+
+function getPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const t = e.touches ? e.touches[0] : e;
+  return { x: t.clientX - rect.left, y: t.clientY - rect.top };
+}
+function startDraw(e) { e.preventDefault(); drawing = true; hasSignature = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
+function draw(e) { if (!drawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }
+function endDraw() { drawing = false; }
+
+canvas.addEventListener('mousedown', startDraw);
+canvas.addEventListener('mousemove', draw);
+canvas.addEventListener('mouseup', endDraw);
+canvas.addEventListener('touchstart', startDraw, { passive: false });
+canvas.addEventListener('touchmove', draw, { passive: false });
+canvas.addEventListener('touchend', endDraw);
+
+function clearSignature() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  hasSignature = false;
+  signatureImageData = '';
+  const p = document.getElementById('signatureImagePreview');
+  p.style.display = 'none'; p.src = '';
+}
+function getSignatureData() { if (signatureImageData) return signatureImageData; return hasSignature ? canvas.toDataURL('image/png') : ''; }
+function loadSignatureImage(event) { const file = event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = (e) => { signatureImageData = e.target.result; const p = document.getElementById('signatureImagePreview'); p.src = signatureImageData; p.style.display = 'block'; }; reader.readAsDataURL(file); }
+
+function initFirebase() {
+  if (firebaseConfig.apiKey === "YOUR_API_KEY") {
+    document.getElementById('syncStatus').innerText = "⚠️ حالت آفلاین - اطلاعات روی گوشی ذخیره می‌شه";
+    document.getElementById('syncStatus').style.color = "#ea580c";
+    return;
+  }
+}
+
+initFirebase();
+renderAll();
+</script>
+</body>
+</html>
