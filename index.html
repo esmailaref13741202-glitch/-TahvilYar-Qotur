@@ -6,7 +6,7 @@
 <title>تحویل‌یار پست</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0f172a">
-<script src="https://unpkg.com/@zxing/library@0.20.0"></script>
+<script src="https://unpkg.com/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
   :root { --primary:#1e40af; --primary-light:#3b82f6; --success:#16a34a; --danger:#dc2626; --warning:#ea580c; --bg:#f1f5f9; --card:#fff; --text:#0f172a; --muted:#64748b; --border:#e2e8f0; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -22,14 +22,12 @@
   button:active { transform:scale(.98); opacity:.9; }
   .green { background:var(--success); } .red { background:var(--danger); } .orange { background:var(--warning); } .gray { background:var(--muted); } .purple { background:#7c3aed; }
   .row { display:flex; gap:8px; } .row > * { flex:1; }
-  #reader { width:100%; border-radius:12px; overflow:hidden; margin:8px 0; background:#000; min-height:250px; display:none; position:relative; }
-  #reader.active { display:block; }
-  #reader video { width:100% !important; height:auto !important; display:block; }
   .hidden { display:none !important; }
   .package-item { background:#f8fafc; border:1px dashed #94a3b8; padding:9px; border-radius:8px; margin:6px 0; display:flex; justify-content:space-between; align-items:center; font-size:14px; }
   .package-item button { width:auto; padding:5px 12px; margin:0; font-size:13px; }
   #signaturePad { border:2px dashed #94a3b8; border-radius:12px; width:100%; height:180px; background:#fff; touch-action:none; }
   #signatureImagePreview { max-width:100%; border-radius:10px; margin-top:8px; border:1px solid var(--border); display:none; }
+  #ocrPreview { max-width:100%; border-radius:10px; margin-top:8px; border:1px solid var(--border); display:none; }
   table { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
   th, td { border:1px solid var(--border); padding:7px; text-align:center; }
   th { background:var(--primary); color:#fff; font-weight:bold; }
@@ -41,6 +39,7 @@
   .stat-row { display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px dashed var(--border); font-size:14px; }
   .stat-total { font-weight:bold; color:var(--primary); background:#eff6ff; padding:8px; border-radius:8px; margin-top:8px; }
   .empty-msg { text-align:center; color:var(--muted); padding:20px; font-size:14px; }
+  .ocr-status { text-align:center; font-size:13px; color:var(--primary); margin:8px 0; }
 </style>
 </head>
 <body>
@@ -65,10 +64,13 @@
     <option value="گیرناویگ">📍 گیرناویگ</option>
   </select>
 
-  <button class="green" onclick="startScan()">📷 اسکن زنده بارکد پستی</button>
-  <button class="purple" onclick="document.getElementById('barcodeImageInput').click()">🖼️ اسکن بارکد از روی عکس</button>
-  <input type="file" id="barcodeImageInput" accept="image/*" capture="environment" class="hidden" onchange="scanFromImage(event)">
-  <div id="reader"></div>
+  <div class="row">
+    <button class="green" onclick="openExternalScanner()">📷 اسکن با اسکنر گوشی</button>
+    <button class="purple" onclick="document.getElementById('barcodeImageInput').click()">🖼️ عکس از بارکد (OCR)</button>
+  </div>
+  <input type="file" id="barcodeImageInput" accept="image/*" capture="environment" class="hidden" onchange="ocrFromImage(event)">
+  <img id="ocrPreview" alt="پیش‌نمایش">
+  <div id="ocrStatus" class="ocr-status"></div>
 
   <input type="text" id="trackingCode" placeholder="کد رهگیری (اسکن یا دستی)">
   <button class="orange" onclick="addPackage()">➕ افزودن بسته به این مشتری</button>
@@ -132,7 +134,7 @@ const ADMIN_PASSWORD = "1374";
 const VILLAGES = ["چاوشقلی","رهال","زری","حبش سفلی","حبش علیا","گیرناویگ"];
 const PERSIAN_MONTHS = ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
 
-let useOnline=false, db=null, packages=[], codeReader=null, currentStream=null, torchOn=false, signatureImageData='';
+let useOnline=false, db=null, packages=[], signatureImageData='';
 let allCustomers = JSON.parse(localStorage.getItem('tahvilyarData') || '[]');
 
 function toPersianDate(ts){ const d=new Date(ts), gy=d.getFullYear(), gm=d.getMonth()+1, gd=d.getDate(); const g_d_m=[0,31,59,90,120,151,181,212,243,273,304,334]; let jy=(gy<=1600)?0:979; gy-=(gy<=1600)?621:1600; const gy2=(gm>2)?(gy+1):gy; let days=(365*gy)+Math.floor((gy2+3)/4)-Math.floor((gy2+99)/100)+Math.floor((gy2+399)/400)-80+gd+g_d_m[gm-1]; jy+=33*Math.floor(days/12053); days%=12053; jy+=4*Math.floor(days/1461); days%=1461; if(days>365){jy+=Math.floor((days-1)/365); days=(days-1)%365;} const jm=(days<186)?1+Math.floor(days/31):7+Math.floor((days-186)/30); const jd=1+((days<186)?(days%31):((days-186)%30)); return {year:jy,month:jm,day:jd}; }
@@ -141,7 +143,7 @@ function getMonthLabel(k){ const [y,m]=k.split('-'); return `${PERSIAN_MONTHS[pa
 
 function askAdmin(action){ const pass=prompt("🔐 رمز مدیر را وارد کنید:"); if(pass===ADMIN_PASSWORD){ if(action==='clearAll') clearAll(); else if(action==='csv') exportCSV(); } else if(pass!==null) alert("❌ رمز اشتباه است!"); }
 
-// امضا
+// ------ امضا ------
 const canvas=document.getElementById('signaturePad'), ctx=canvas.getContext('2d');
 let drawing=false, hasSignature=false;
 function resizeCanvas(){ const ratio=window.devicePixelRatio||1, rect=canvas.getBoundingClientRect(); canvas.width=rect.width*ratio; canvas.height=rect.height*ratio; ctx.scale(ratio,ratio); ctx.lineWidth=2.5; ctx.lineCap='round'; ctx.strokeStyle='#111827'; }
@@ -156,58 +158,57 @@ function clearSignature(){ ctx.clearRect(0,0,canvas.width,canvas.height); hasSig
 function getSignatureData(){ if(signatureImageData) return signatureImageData; return hasSignature?canvas.toDataURL('image/png'):''; }
 function loadSignatureImage(event){ const file=event.target.files[0]; if(!file) return; const reader=new FileReader(); reader.onload=(e)=>{ signatureImageData=e.target.result; const p=document.getElementById('signatureImagePreview'); p.src=signatureImageData; p.style.display='block'; }; reader.readAsDataURL(file); }
 
-// اسکنر
-const BARCODE_HINTS = new Map([
-  [ZXing.DecodeHintType.TRY_HARDER, true],
-  [ZXing.DecodeHintType.POSSIBLE_FORMATS, [
-    ZXing.BarcodeFormat.CODE_128,
-    ZXing.BarcodeFormat.CODE_39,
-    ZXing.BarcodeFormat.EAN_13,
-    ZXing.BarcodeFormat.EAN_8,
-    ZXing.BarcodeFormat.CODABAR
-  ]]
-]);
+// ------ اسکنر خارجی (Intent) ------
+function openExternalScanner() {
+  // تلاش برای باز کردن اسکنر حرفه‌ای از طریق Intent
+  const intentUrl = 'intent:#Intent;action=com.google.zxing.client.android.SCAN;S.SCAN_FORMATS=CODE_128;S.SCAN_MODE=SINGLE;end';
+  window.location.href = intentUrl;
 
-function startScan(){
-  const readerDiv=document.getElementById('reader');
-  readerDiv.classList.add('active');
-  readerDiv.innerHTML='<video id="zxing-video" playsinline style="width:100%; border-radius:10px;"></video><div style="display:flex; gap:6px; margin-top:6px;"><button class="gray" onclick="stopScan()" style="flex:1;">بستن دوربین</button><button class="orange" onclick="toggleTorch()" style="flex:1;">🔦 چراغ</button></div>';
-  if(codeReader) return;
-  navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:"environment" }, width:{ideal:1920}, height:{ideal:1080} } }).then(stream=>{
-    currentStream=stream;
-    const video=document.getElementById('zxing-video');
-    video.srcObject=stream; video.setAttribute('playsinline',true); video.play();
-    const track=stream.getVideoTracks()[0];
-    const caps=track.getCapabilities?track.getCapabilities():{};
-    if(caps.zoom){ track.applyConstraints({advanced:[{zoom:Math.min(caps.zoom.max,2)}]}).catch(()=>{}); }
-    codeReader=new ZXing.BrowserMultiFormatReader(BARCODE_HINTS);
-    codeReader.decodeFromVideoElement(video,(result,err)=>{
-      if(result){
-        if(navigator.vibrate) navigator.vibrate(100);
-        document.getElementById('trackingCode').value=result.text;
-        stopScan(); addPackage();
-      }
-    });
-  }).catch(err=>{ alert("خطا در دوربین: "+err); stopScan(); });
+  // بعد از 2 ثانیه اگه اسکنر باز نشد، پیام راهنما
+  setTimeout(() => {
+    if (document.hidden) return;
+    alert("اسکنر خارجی روی گوشی پیدا نشد! لطفاً از گزینه «عکس از بارکد (OCR)» استفاده کن یا یه اسکنر مثل «Barcode Scanner» از گوگل‌پلی نصب کن.");
+  }, 2000);
 }
-function stopScan(){ if(codeReader){codeReader.reset(); codeReader=null;} if(currentStream){currentStream.getTracks().forEach(t=>t.stop()); currentStream=null;} const r=document.getElementById('reader'); r.classList.remove('active'); r.innerHTML=''; }
-function toggleTorch(){ if(!currentStream) return; const t=currentStream.getVideoTracks()[0]; torchOn=!torchOn; t.applyConstraints({advanced:[{torch:torchOn}]}).catch(()=>{alert("چراغ پشتیبانی نمی‌شه."); torchOn=false;}); }
 
-function scanFromImage(event){
-  const file=event.target.files[0]; if(!file) return;
-  const reader=new FileReader();
-  reader.onload=(e)=>{
-    const img=new Image();
-    img.onload=()=>{
-      const imgReader=new ZXing.BrowserMultiFormatReader(BARCODE_HINTS);
-      imgReader.decodeFromImageElement(img).then(result=>{
-        document.getElementById('trackingCode').value=result.text; addPackage(); imgReader.reset();
-      }).catch(()=>{ alert("بارکد در این عکس پیدا نشد! نور بهتر و فاصله مناسب‌تر عکس بگیر."); imgReader.reset(); });
-    };
-    img.src=e.target.result;
+// ------ OCR از روی عکس ------
+async function ocrFromImage(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const preview = document.getElementById('ocrPreview');
+  const status = document.getElementById('ocrStatus');
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    preview.src = e.target.result;
+    preview.style.display = 'block';
+    status.innerText = '⏳ در حال خواندن متن از عکس...';
+
+    try {
+      const result = await Tesseract.recognize(e.target.result, 'eng', {
+        logger: (m) => { if (m.status === 'recognizing text') status.innerText = `⏳ در حال خواندن... ${Math.round(m.progress*100)}%`; }
+      });
+      const text = result.data.text;
+      // پیدا کردن کدهای عددی بلند (۸ تا ۲۵ رقم)
+      const numbers = text.match(/\d{8,25}/g) || [];
+      // اولویت: عددی که نزدیک ۱۹ تا ۲۱ رقم باشه (بارکد پستی)
+      numbers.sort((a, b) => Math.abs(b.length - 20) - Math.abs(a.length - 20));
+
+      if (numbers.length > 0) {
+        const code = numbers[0];
+        document.getElementById('trackingCode').value = code;
+        status.innerText = `✅ کد پیدا شد: ${code} — اگر درست نیست، خودت اصلاحش کن و «افزودن بسته» رو بزن.`;
+        status.style.color = '#16a34a';
+      } else {
+        status.innerText = '❌ عدد کد رهگیری پیدا نشد. دوباره با نور بهتر و زوم روی عدد عکس بگیر.';
+        status.style.color = '#dc2626';
+      }
+    } catch(err) {
+      status.innerText = '❌ خطا در تشخیص متن: ' + err;
+      status.style.color = '#dc2626';
+    }
   };
   reader.readAsDataURL(file);
-  event.target.value='';
+  event.target.value = '';
 }
 
 function addPackage(){ const code=document.getElementById('trackingCode').value.trim(); if(!code){alert("کد رهگیری رو وارد کن یا اسکن کن!"); return;} if(packages.includes(code)){alert("این کد قبلاً اضافه شده!"); return;} packages.push(code); document.getElementById('trackingCode').value=''; renderPackages(); document.getElementById('trackingCode').focus(); }
