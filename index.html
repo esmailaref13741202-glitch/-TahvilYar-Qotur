@@ -57,7 +57,7 @@
     <input type="text" id="newCategoryInput" placeholder="نام دسته جدید">
     <input type="text" id="newCategoryEmoji" placeholder="ایموجی دسته (مثلاً 💳)">
   </div>
-  <textarea id="namesInput" placeholder="اسم‌ها رو اینجا پیست کن (هر خط یک اسم، مثلاً: کاظم ۶۵۶۵)"></textarea>
+  <textarea id="namesInput" placeholder="اسم‌ها رو اینجا پیست کن (هر خط یک اسم)"></textarea>
   <button class="green" onclick="addGroup()">➕ ثبت گروه</button>
 </div>
 
@@ -92,9 +92,9 @@
   <div class="modal-content">
     <h3>✍️ تحویل و امضای مشتری</h3>
     <div id="signModalInfo" style="font-size:13px; margin-bottom:8px;"></div>
-    <label style="font-size:13px; font-weight:bold; display:block; margin-top:8px;">نام و نام خانوادگی تحویل‌گیرنده:</label>
+    <label style="font-size:13px; font-weight:bold; display:block; margin-top:8px;">نام تحویل‌گیرنده:</label>
     <input type="text" id="deliverName">
-    <label style="font-size:13px; font-weight:bold; display:block; margin-top:8px;">شماره تلفن تحویل‌گیرنده:</label>
+    <label style="font-size:13px; font-weight:bold; display:block; margin-top:8px;">شماره تلفن:</label>
     <input type="tel" id="deliverPhone">
     <label style="font-size:13px; font-weight:bold; display:block; margin-top:8px;">✍️ امضا:</label>
     <canvas id="signaturePad"></canvas>
@@ -110,8 +110,8 @@
 </div>
 
 <script>
-const ADMIN_PASSWORD = "1374";
-const DEFAULT_CATEGORIES = [
+var ADMIN_PASSWORD = "1374";
+var DEFAULT_CATEGORIES = [
   { name: "بسته‌های عادی", emoji: "📦" },
   { name: "گذرنامه", emoji: "📘" },
   { name: "پایان خدمت", emoji: "🪖" },
@@ -134,28 +134,28 @@ const DEFAULT_CATEGORIES = [
   { name: "پست قطور", emoji: "🏘️" }
 ];
 
-let categories = [];
-let groups = [];
-let customers = [];
-let currentGroupTab = 'unsent';
-let currentDeliverId = null;
-let signatureImageData = '';
+var categories = [];
+var groups = [];
+var customers = [];
+var currentGroupTab = 'unsent';
+var currentDeliverId = null;
+var signatureImageData = '';
 
 function loadData() {
   try {
-    const c = localStorage.getItem('tahvilyarCategories');
+    var c = localStorage.getItem('tahvilyarCategories');
     categories = c ? JSON.parse(c) : DEFAULT_CATEGORIES;
     if (!Array.isArray(categories) || categories.length === 0) categories = DEFAULT_CATEGORIES;
   } catch (e) { categories = DEFAULT_CATEGORIES; }
 
   try {
-    const g = localStorage.getItem('tahvilyarGroups');
+    var g = localStorage.getItem('tahvilyarGroups');
     groups = g ? JSON.parse(g) : [];
     if (!Array.isArray(groups)) groups = [];
   } catch (e) { groups = []; }
 
   try {
-    const cu = localStorage.getItem('tahvilyarCustomers');
+    var cu = localStorage.getItem('tahvilyarCustomers');
     customers = cu ? JSON.parse(cu) : [];
     if (!Array.isArray(customers)) customers = [];
   } catch (e) { customers = []; }
@@ -172,61 +172,61 @@ function saveAll() {
 }
 
 function toPersianDate(ts) {
-  const d = new Date(ts), gy = d.getFullYear(), gm = d.getMonth() + 1, gd = d.getDate();
-  const g_d_m = [0,31,59,90,120,151,181,212,243,273,304,334];
-  let jy = (gy <= 1600) ? 0 : 979;
+  var d = new Date(ts), gy = d.getFullYear(), gm = d.getMonth() + 1, gd = d.getDate();
+  var g_d_m = [0,31,59,90,120,151,181,212,243,273,304,334];
+  var jy = (gy <= 1600) ? 0 : 979;
   gy -= (gy <= 1600) ? 621 : 1600;
-  const gy2 = (gm > 2) ? (gy + 1) : gy;
-  let days = (365*gy) + Math.floor((gy2+3)/4) - Math.floor((gy2+99)/100) + Math.floor((gy2+399)/400) - 80 + gd + g_d_m[gm-1];
+  var gy2 = (gm > 2) ? (gy + 1) : gy;
+  var days = (365*gy) + Math.floor((gy2+3)/4) - Math.floor((gy2+99)/100) + Math.floor((gy2+399)/400) - 80 + gd + g_d_m[gm-1];
   jy += 33 * Math.floor(days/12053); days %= 12053;
   jy += 4 * Math.floor(days/1461); days %= 1461;
   if (days > 365) { jy += Math.floor((days-1)/365); days = (days-1)%365; }
-  const jm = (days < 186) ? 1 + Math.floor(days/31) : 7 + Math.floor((days-186)/30);
-  const jd = 1 + ((days < 186) ? (days%31) : ((days-186)%30));
+  var jm = (days < 186) ? 1 + Math.floor(days/31) : 7 + Math.floor((days-186)/30);
+  var jd = 1 + ((days < 186) ? (days%31) : ((days-186)%30));
   return { year: jy, month: jm, day: jd };
 }
-const PERSIAN_MONTHS = ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+var PERSIAN_MONTHS = ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
 
 function getDateLabel(ts) {
-  const p = toPersianDate(ts);
-  return `${p.day} ${PERSIAN_MONTHS[p.month-1]} ${p.year}`;
+  var p = toPersianDate(ts);
+  return p.day + ' ' + PERSIAN_MONTHS[p.month-1] + ' ' + p.year;
 }
 
 function initCategorySelect() {
-  const sel = document.getElementById('categorySelect');
+  var sel = document.getElementById('categorySelect');
   sel.innerHTML = '';
-  for (let i = 0; i < categories.length; i++) {
-    const opt = document.createElement('option');
+  for (var i = 0; i < categories.length; i++) {
+    var opt = document.createElement('option');
     opt.value = i;
     opt.textContent = categories[i].emoji + ' ' + categories[i].name;
     sel.appendChild(opt);
   }
-  const addNewOpt = document.createElement('option');
+  var addNewOpt = document.createElement('option');
   addNewOpt.value = 'new';
   addNewOpt.textContent = '➕ افزودن دسته جدید';
   sel.appendChild(addNewOpt);
 }
 
 document.getElementById('categorySelect').onchange = function() {
-  const newFields = document.getElementById('newCategoryFields');
+  var newFields = document.getElementById('newCategoryFields');
   if (this.value === 'new') newFields.classList.remove('hidden');
   else newFields.classList.add('hidden');
 };
 
 function addGroup() {
   try {
-    let catVal = document.getElementById('categorySelect').value;
-    let namesText = document.getElementById('namesInput').value;
+    var catVal = document.getElementById('categorySelect').value;
+    var namesText = document.getElementById('namesInput').value;
 
     if (!namesText || namesText.trim() === '') {
       alert("اسمی وارد نکردی!");
       return;
     }
 
-    let catIdx;
+    var catIdx;
     if (catVal === 'new' || catVal === '') {
-      const newName = document.getElementById('newCategoryInput').value.trim();
-      const newEmoji = document.getElementById('newCategoryEmoji').value.trim() || '📌';
+      var newName = document.getElementById('newCategoryInput').value.trim();
+      var newEmoji = document.getElementById('newCategoryEmoji').value.trim() || '📌';
       if (!newName) { alert("نام دسته جدید رو وارد کن!"); return; }
       categories.push({ name: newName, emoji: newEmoji });
       catIdx = categories.length - 1;
@@ -244,10 +244,10 @@ function addGroup() {
       }
     }
 
-    const names = namesText.split('\n').map(function(l){ return l.trim(); }).filter(function(l){ return l.length > 0; });
+    var names = namesText.split('\n').map(function(l){ return l.trim(); }).filter(function(l){ return l.length > 0; });
     if (names.length === 0) { alert("اسم معتبری پیدا نشد!"); return; }
 
-    const newGroupId = 'g' + Date.now() + Math.floor(Math.random()*1000);
+    var newGroupId = 'g' + Date.now() + Math.floor(Math.random()*1000);
 
     groups.unshift({
       id: newGroupId,
@@ -258,7 +258,7 @@ function addGroup() {
       sentToRubika: false
     });
 
-    for (let i = 0; i < names.length; i++) {
+    for (var i = 0; i < names.length; i++) {
       customers.push({
         id: 'c' + Date.now() + Math.floor(Math.random()*10000) + i,
         groupId: newGroupId,
@@ -296,19 +296,19 @@ function switchGroupTab(tab) {
 }
 
 function renderGroups() {
-  const container = document.getElementById('groupsContainer');
-  let list = groups;
+  var container = document.getElementById('groupsContainer');
+  var list = groups;
   if (currentGroupTab === 'unsent') list = list.filter(function(g){ return !g.sentToRubika; });
 
   if (list.length === 0) { container.innerHTML = '<div class="empty-msg">گروهی نیست</div>'; return; }
 
-  let html = '';
-  for (let i = 0; i < list.length; i++) {
-    const g = list[i];
-    const cat = categories[g.categoryIdx] || { name: 'نامشخص', emoji: '📌' };
-    const gc = customers.filter(function(c){ return c.groupId === g.id; });
-    const pending = gc.filter(function(c){ return !c.delivered; }).length;
-    let namesText = gc.map(function(c){ return c.name; }).join('\n');
+  var html = '';
+  for (var i = 0; i < list.length; i++) {
+    var g = list[i];
+    var cat = categories[g.categoryIdx] || { name: 'نامشخص', emoji: '📌' };
+    var gc = customers.filter(function(c){ return c.groupId === g.id; });
+    var pending = gc.filter(function(c){ return !c.delivered; }).length;
+    var namesText = gc.map(function(c){ return c.name; }).join('\n');
 
     html += '<div class="group-card">'
       + '<div class="group-title">' + cat.emoji + ' ' + cat.name + ' - ' + g.dateLabel + ' ' + (g.sentToRubika ? '<span class="sent-badge">✅ ارسال شد</span>' : '') + '</div>'
@@ -326,11 +326,11 @@ function renderGroups() {
 }
 
 function copyGroupText(groupId) {
-  const g = groups.find(function(x){ return x.id === groupId; });
+  var g = groups.find(function(x){ return x.id === groupId; });
   if (!g) return;
-  const cat = categories[g.categoryIdx];
-  const gc = customers.filter(function(c){ return c.groupId === g.id; });
-  const copyText = cat.emoji + ' ' + cat.name + ' - ' + g.dateLabel + '\n' + gc.map(function(c){ return c.name; }).join('\n');
+  var cat = categories[g.categoryIdx];
+  var gc = customers.filter(function(c){ return c.groupId === g.id; });
+  var copyText = cat.emoji + ' ' + cat.name + ' - ' + g.dateLabel + '\n' + gc.map(function(c){ return c.name; }).join('\n');
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(copyText).then(function(){
       alert("✅ متن کپی شد.");
@@ -343,15 +343,15 @@ function copyGroupText(groupId) {
 }
 
 function markSent(groupId) {
-  const g = groups.find(function(x){ return x.id === groupId; });
+  var g = groups.find(function(x){ return x.id === groupId; });
   if (g) { g.sentToRubika = true; saveAll(); renderGroups(); }
 }
 function unmarkSent(groupId) {
-  const g = groups.find(function(x){ return x.id === groupId; });
+  var g = groups.find(function(x){ return x.id === groupId; });
   if (g) { g.sentToRubika = false; saveAll(); renderGroups(); }
 }
 function deleteGroup(groupId) {
-  const pass = prompt("🔐 رمز مدیر:");
+  var pass = prompt("🔐 رمز مدیر:");
   if (pass !== ADMIN_PASSWORD) { if (pass !== null) alert("رمز اشتباه!"); return; }
   if (!confirm("این گروه و همه اسم‌هاش حذف بشه؟")) return;
   groups = groups.filter(function(g){ return g.id !== groupId; });
@@ -361,11 +361,11 @@ function deleteGroup(groupId) {
 }
 
 function searchData() {
-  const q = document.getElementById('searchInput').value.trim();
-  const box = document.getElementById('searchResults');
+  var q = document.getElementById('searchInput').value.trim();
+  var box = document.getElementById('searchResults');
   if (!q) { box.innerHTML = ''; return; }
 
-  const results = customers.filter(function(c){ return c.name.indexOf(q) !== -1; });
+  var results = customers.filter(function(c){ return c.name.indexOf(q) !== -1; });
   if (results.length === 0) { box.innerHTML = '<div class="empty-msg">نتیجه‌ای پیدا نشد</div>'; return; }
 
   results.sort(function(a, b){
@@ -374,12 +374,12 @@ function searchData() {
     return 0;
   });
 
-  let html = '';
-  for (let i = 0; i < results.length; i++) {
-    const c = results[i];
-    const g = groups.find(function(x){ return x.id === c.groupId; });
-    const cat = g ? categories[g.categoryIdx] : { emoji: '📌', name: 'نامشخص' };
-    const badge = c.delivered
+  var html = '';
+  for (var i = 0; i < results.length; i++) {
+    var c = results[i];
+    var g = groups.find(function(x){ return x.id === c.groupId; });
+    var cat = g ? categories[g.categoryIdx] : { emoji: '📌', name: 'نامشخص' };
+    var badge = c.delivered
       ? '<span class="sent-badge">تحویل شده</span>'
       : '<span style="background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:999px; font-size:11px;">مانده</span>';
 
@@ -397,15 +397,15 @@ function searchData() {
 }
 
 function renderStats() {
-  const container = document.getElementById('statsContainer');
-  let html = '';
-  let totalPending = 0, totalDelivered = 0;
-  const statsByCat = {};
+  var container = document.getElementById('statsContainer');
+  var html = '';
+  var totalPending = 0, totalDelivered = 0;
+  var statsByCat = {};
 
   customers.forEach(function(c){
-    const g = groups.find(function(x){ return x.id === c.groupId; });
+    var g = groups.find(function(x){ return x.id === c.groupId; });
     if (!g) return;
-    const catIdx = g.categoryIdx;
+    var catIdx = g.categoryIdx;
     if (!statsByCat[catIdx]) statsByCat[catIdx] = { pending: 0, delivered: 0 };
     if (c.delivered) { statsByCat[catIdx].delivered++; totalDelivered++; }
     else { statsByCat[catIdx].pending++; totalPending++; }
@@ -414,9 +414,9 @@ function renderStats() {
   html += '<div class="stat-total">📦 کل: ' + customers.length + ' | ⏳ مانده: ' + totalPending + ' | ✅ تحویل‌شده: ' + totalDelivered + '</div>';
 
   Object.keys(statsByCat).forEach(function(catIdx){
-    const cat = categories[catIdx];
+    var cat = categories[catIdx];
     if (!cat) return;
-    const s = statsByCat[catIdx];
+    var s = statsByCat[catIdx];
     html += '<div class="stat-row"><span>' + cat.emoji + ' ' + cat.name + '</span><span>⏳ ' + s.pending + ' | ✅ ' + s.delivered + '</span></div>';
   });
 
@@ -424,7 +424,7 @@ function renderStats() {
 }
 
 function askAdmin(action) {
-  const pass = prompt("🔐 رمز مدیر:");
+  var pass = prompt("🔐 رمز مدیر:");
   if (pass !== ADMIN_PASSWORD) { if (pass !== null) alert("رمز اشتباه!"); return; }
   if (action === 'clearAll') {
     if (confirm("همه اطلاعات پاک بشه؟")) {
@@ -438,14 +438,14 @@ function askAdmin(action) {
 
 function exportCSV() {
   if (customers.length === 0) { alert("لیست خالیه!"); return; }
-  let csv = "\uFEFFدسته,تاریخ گروه,نام مشتری,وضعیت,زمان تحویل,نام تحویل‌گیرنده,تلفن تحویل‌گیرنده\n";
+  var csv = "\uFEFFدسته,تاریخ گروه,نام مشتری,وضعیت,زمان تحویل,نام تحویل‌گیرنده,تلفن تحویل‌گیرنده\n";
   customers.forEach(function(c){
-    const g = groups.find(function(x){ return x.id === c.groupId; });
-    const cat = g ? categories[g.categoryIdx] : { name: 'نامشخص' };
+    var g = groups.find(function(x){ return x.id === c.groupId; });
+    var cat = g ? categories[g.categoryIdx] : { name: 'نامشخص' };
     csv += '"' + cat.name + '","' + (g ? g.dateLabel : '') + '","' + c.name + '","' + (c.delivered ? 'تحویل شده' : 'مانده') + '","' + (c.deliverTime || '') + '","' + (c.deliverName || '') + '","' + (c.deliverPhone || '') + '"\n';
   });
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const link = document.createElement('a');
+  var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  var link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
   link.download = 'tahvilyar_' + new Date().toISOString().slice(0,10) + '.csv';
   link.click();
@@ -453,10 +453,10 @@ function exportCSV() {
 
 function openSignModal(customerId) {
   currentDeliverId = customerId;
-  const c = customers.find(function(x){ return x.id === customerId; });
+  var c = customers.find(function(x){ return x.id === customerId; });
   if (!c) return;
-  const g = groups.find(function(x){ return x.id === c.groupId; });
-  const cat = g ? categories[g.categoryIdx] : { emoji: '📌', name: 'نامشخص' };
+  var g = groups.find(function(x){ return x.id === c.groupId; });
+  var cat = g ? categories[g.categoryIdx] : { emoji: '📌', name: 'نامشخص' };
   document.getElementById('signModalInfo').innerHTML = '<b>' + c.name + '</b><br>' + cat.emoji + ' ' + cat.name + (g ? ' - ' + g.dateLabel : '');
   document.getElementById('deliverName').value = c.name || '';
   document.getElementById('deliverPhone').value = c.deliverPhone || '';
@@ -471,12 +471,12 @@ function closeSignModal() {
 }
 
 function confirmDelivery() {
-  const signature = getSignatureData();
+  var signature = getSignatureData();
   if (!signature) { alert("امضا بگیر یا عکس بگیر!"); return; }
-  const deliverName = document.getElementById('deliverName').value.trim();
-  const deliverPhone = document.getElementById('deliverPhone').value.trim();
+  var deliverName = document.getElementById('deliverName').value.trim();
+  var deliverPhone = document.getElementById('deliverPhone').value.trim();
   if (!deliverName || !deliverPhone) { alert("نام و تلفن تحویل‌گیرنده رو وارد کن!"); return; }
-  const c = customers.find(function(x){ return x.id === currentDeliverId; });
+  var c = customers.find(function(x){ return x.id === currentDeliverId; });
   if (!c) return;
   if (c.delivered) { alert("قبلاً تحویل شده!"); closeSignModal(); return; }
   c.delivered = true;
@@ -492,9 +492,9 @@ function confirmDelivery() {
 }
 
 function showSignature(customerId) {
-  const c = customers.find(function(x){ return x.id === customerId; });
+  var c = customers.find(function(x){ return x.id === customerId; });
   if (!c || !c.signature) return;
-  const html = '<div class="modal" onclick="this.remove()"><div class="modal-content">'
+  var html = '<div class="modal" onclick="this.remove()"><div class="modal-content">'
     + '<h3>اطلاعات تحویل</h3>'
     + '<p><b>نام:</b> ' + c.name + '</p>'
     + '<p><b>تحویل‌گیرنده:</b> ' + (c.deliverName || '---') + '</p>'
@@ -506,13 +506,13 @@ function showSignature(customerId) {
   document.body.insertAdjacentHTML('beforeend', html);
 }
 
-const canvas = document.getElementById('signaturePad');
-const ctx = canvas.getContext('2d');
-let drawing = false, hasSignature = false;
+var canvas = document.getElementById('signaturePad');
+var ctx = canvas.getContext('2d');
+var drawing = false, hasSignature = false;
 
 function resizeCanvas() {
-  const ratio = window.devicePixelRatio || 1;
-  const rect = canvas.getBoundingClientRect();
+  var ratio = window.devicePixelRatio || 1;
+  var rect = canvas.getBoundingClientRect();
   if (rect.width === 0) return;
   canvas.width = rect.width * ratio;
   canvas.height = rect.height * ratio;
@@ -525,12 +525,12 @@ window.addEventListener('resize', resizeCanvas);
 setTimeout(resizeCanvas, 300);
 
 function getPos(e) {
-  const rect = canvas.getBoundingClientRect();
-  const t = e.touches ? e.touches[0] : e;
+  var rect = canvas.getBoundingClientRect();
+  var t = e.touches ? e.touches[0] : e;
   return { x: t.clientX - rect.left, y: t.clientY - rect.top };
 }
-function startDraw(e) { e.preventDefault(); drawing = true; hasSignature = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
-function draw(e) { if (!drawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }
+function startDraw(e) { e.preventDefault(); drawing = true; hasSignature = true; var p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
+function draw(e) { if (!drawing) return; e.preventDefault(); var p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }
 function endDraw() { drawing = false; }
 
 canvas.addEventListener('mousedown', startDraw);
@@ -544,17 +544,17 @@ function clearSignature() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   hasSignature = false;
   signatureImageData = '';
-  const p = document.getElementById('signatureImagePreview');
+  var p = document.getElementById('signatureImagePreview');
   p.style.display = 'none'; p.src = '';
 }
 function getSignatureData() { if (signatureImageData) return signatureImageData; return hasSignature ? canvas.toDataURL('image/png') : ''; }
 function loadSignatureImage(event) {
-  const file = event.target.files[0];
+  var file = event.target.files[0];
   if (!file) return;
-  const reader = new FileReader();
+  var reader = new FileReader();
   reader.onload = function(e){
     signatureImageData = e.target.result;
-    const p = document.getElementById('signatureImagePreview');
+    var p = document.getElementById('signatureImagePreview');
     p.src = signatureImageData; p.style.display = 'block';
   };
   reader.readAsDataURL(file);
