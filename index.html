@@ -5,210 +5,108 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>تحویل‌یار پست</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0f172a">
-<script src="https://unpkg.com/tesseract.js@5/dist/tesseract.min.js"></script>
+<meta name="theme-color" content="#2563eb">
 <style>
-  :root { --primary:#1e40af; --primary-light:#3b82f6; --success:#16a34a; --danger:#dc2626; --warning:#ea580c; --bg:#f1f5f9; --card:#fff; --text:#0f172a; --muted:#64748b; --border:#e2e8f0; }
+  :root { --primary:#2563eb; --success:#16a34a; --danger:#dc2626; --warning:#ea580c; --purple:#7c3aed; --bg:#f0f4f8; --card:#fff; --text:#1e293b; --muted:#64748b; --border:#e2e8f0; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { font-family: Tahoma, Vazirmatn, sans-serif; background: var(--bg); margin: 0; padding: 12px; padding-bottom: 80px; color: var(--text); }
-  header { background: linear-gradient(135deg,#1e3a8a,#2563eb); color:#fff; padding:16px; border-radius:14px; margin-bottom:14px; text-align:center; box-shadow:0 4px 12px rgba(37,99,235,.3); }
-  header h1 { margin:0; font-size:21px; }
-  header p { margin:6px 0 0; font-size:12px; opacity:.85; }
-  .card { background:var(--card); border-radius:14px; padding:16px; margin-bottom:14px; box-shadow:0 2px 10px rgba(15,23,42,.06); }
-  h3 { margin:0 0 12px; font-size:16px; color:var(--primary); display:flex; align-items:center; gap:6px; }
-  input, select, button, textarea { width:100%; padding:13px; margin:6px 0; font-size:15px; border-radius:10px; border:1.5px solid var(--border); font-family:inherit; background:#fff; color:var(--text); transition:.2s; }
-  textarea { resize:vertical; min-height:120px; }
-  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--primary-light); box-shadow:0 0 0 3px rgba(59,130,246,.15); }
+  body { font-family: Tahoma, Vazirmatn, sans-serif; background: var(--bg); margin: 0; padding: 10px; padding-bottom: 90px; color: var(--text); }
+  header { background: linear-gradient(135deg,#1e3a8a,#2563eb); color:#fff; padding:14px; border-radius:14px; margin-bottom:12px; text-align:center; box-shadow:0 4px 12px rgba(37,99,235,.3); }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:4px 0 0; font-size:11px; opacity:.85; }
+  .card { background:var(--card); border-radius:14px; padding:14px; margin-bottom:12px; box-shadow:0 2px 8px rgba(15,23,42,.06); }
+  h3 { margin:0 0 10px; font-size:15px; color:var(--primary); }
+  input, select, button, textarea { width:100%; padding:12px; margin:6px 0; font-size:15px; border-radius:10px; border:1.5px solid var(--border); font-family:inherit; background:#fff; color:var(--text); }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--primary); }
   button { background:var(--primary); color:#fff; border:none; font-weight:bold; cursor:pointer; }
   button:active { transform:scale(.98); opacity:.9; }
-  .green { background:var(--success); } .red { background:var(--danger); } .orange { background:var(--warning); } .gray { background:var(--muted); } .purple { background:#7c3aed; } .teal { background:#0d9488; }
-  .row { display:flex; gap:8px; } .row > * { flex:1; }
+  .green { background:var(--success); } .red { background:var(--danger); } .orange { background:var(--warning); } .gray { background:var(--muted); } .purple { background:var(--purple); }
+  .row { display:flex; gap:6px; } .row > * { flex:1; }
   .hidden { display:none !important; }
-  .package-item { background:#f8fafc; border:1px solid #e2e8f0; padding:10px; border-radius:10px; margin:8px 0; display:flex; flex-direction:column; gap:6px; }
-  .package-item .code, .search-result-item .info .code {
-    font-weight:bold; direction:ltr; font-size:13px; word-break:break-all; white-space:normal;
-    line-height:1.6; display:block; text-align:left; color:#0f172a;
-    background:#f1f5f9; padding:6px 8px; border-radius:6px; margin:4px 0; font-family:monospace;
-  }
-  .package-item .date { font-size:11px; color:var(--muted); }
-  .package-item .actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
-  .package-item .actions button { width:auto; padding:6px 12px; margin:0; font-size:13px; }
-  .edit-btn { background:#7c3aed; color:#fff; border:none; font-weight:bold; cursor:pointer; width:auto; padding:4px 10px; font-size:11px; border-radius:6px; }
-  #signaturePad { border:2px dashed #94a3b8; border-radius:12px; width:100%; height:180px; background:#fff; touch-action:none; }
-  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
-  th, td { border:1px solid var(--border); padding:7px; text-align:center; }
-  th { background:var(--primary); color:#fff; font-weight:bold; }
-  tr:nth-child(even) { background:#f8fafc; }
-  .search-box { display:flex; gap:6px; } .search-box input { margin:0; } .search-box button { width:auto; padding:10px 18px; margin:0; }
-  .badge { background:#dbeafe; color:#1e40af; padding:3px 9px; border-radius:999px; font-size:12px; display:inline-block; }
-  .badge-village { background:#dcfce7; color:#166534; padding:3px 9px; border-radius:999px; font-size:12px; display:inline-block; }
-  .badge-done { background:#dcfce7; color:#166534; }
-  .badge-pending { background:#fef3c7; color:#92400e; }
-  .badge-rural { background:#fce7f3; color:#9d174d; }
-  .badge-paid { background:#ccfbf1; color:#115e59; }
-  .sync-status { text-align:center; font-size:12px; color:#16a34a; margin-bottom:8px; }
-  .stat-row { display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px dashed var(--border); font-size:14px; }
-  .stat-total { font-weight:bold; color:var(--primary); background:#eff6ff; padding:8px; border-radius:8px; margin-top:8px; }
-  .empty-msg { text-align:center; color:var(--muted); padding:20px; font-size:14px; }
-  .tabs { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
-  .tabs button { padding:10px; font-size:13px; flex:1; min-width:90px; }
+  .empty-msg { text-align:center; color:var(--muted); padding:20px; font-size:13px; }
+  .tabs { display:flex; gap:4px; margin-bottom:8px; flex-wrap:wrap; }
+  .tabs button { padding:8px; font-size:12px; flex:1; min-width:80px; }
   .tabs button.active { background:var(--primary); }
   .tabs button:not(.active) { background:#e2e8f0; color:#475569; }
+  .group-card { background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:10px; margin:8px 0; }
+  .group-card .group-title { font-weight:bold; font-size:15px; margin-bottom:6px; color:var(--primary); }
+  .group-card .names-list { font-size:14px; line-height:1.8; white-space:pre-wrap; background:#fff; padding:8px; border-radius:8px; border:1px solid var(--border); direction:rtl; }
+  .group-card .actions { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+  .group-card .actions button { width:auto; padding:6px 10px; margin:0; font-size:12px; }
+  .sent-badge { background:#dcfce7; color:#166534; padding:2px 8px; border-radius:999px; font-size:11px; }
+  .stat-row { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed var(--border); font-size:14px; }
+  .stat-total { font-weight:bold; color:var(--primary); background:#eff6ff; padding:8px; border-radius:8px; margin-top:6px; font-size:14px; }
   .modal { position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; padding:15px; z-index:1000; }
   .modal-content { background:#fff; border-radius:14px; padding:16px; width:100%; max-width:420px; max-height:90vh; overflow-y:auto; }
-  #signatureImagePreview { max-width:100%; border-radius:10px; margin-top:8px; border:1px solid var(--border); display:none; }
-  .search-result-item { background:#f8fafc; border:1px solid #e2e8f0; padding:10px; border-radius:10px; margin:8px 0; display:flex; justify-content:space-between; align-items:center; }
-  .search-result-item .info { flex:1; }
+  #signaturePad { border:2px dashed #94a3b8; border-radius:12px; width:100%; height:160px; background:#fff; touch-action:none; }
+  .search-result-item { background:#f8fafc; border:1px solid var(--border); padding:10px; border-radius:10px; margin:8px 0; display:flex; justify-content:space-between; align-items:center; font-size:14px; }
   .search-result-item .actions button { width:auto; padding:6px 10px; margin:2px; font-size:12px; }
-  textarea#bulkInput, input#trackingCode {
-    direction:ltr; text-align:left; font-size:14px; font-family:monospace; letter-spacing:0.5px;
-  }
+  .edit-btn { background:#7c3aed; color:#fff; border:none; font-weight:bold; cursor:pointer; width:auto; padding:4px 8px; font-size:11px; border-radius:6px; }
+  #signatureImagePreview { max-width:100%; border-radius:10px; margin-top:8px; border:1px solid var(--border); display:none; }
 </style>
 </head>
 <body>
 
 <header>
   <h1>📦 تحویل‌یار پست</h1>
-  <p>مدیریت بسته‌های مانده و تحویل‌شده</p>
+  <p>مدیریت ساده گروه‌های پستی</p>
 </header>
-<div id="syncStatus" class="sync-status"></div>
 
-<!-- وارد کردن دسته‌جمعی -->
+<!-- ثبت گروه جدید -->
 <div class="card">
-  <h3>📥 وارد کردن بسته‌های جدید</h3>
-  <input type="text" id="bulkName" placeholder="نام و نام خانوادگی تحویل‌گیرنده">
-  <input type="tel" id="bulkPhone" placeholder="شماره تلفن تحویل‌گیرنده">
-  <select id="bulkVillage">
-    <option value="">🏙️ شهری / بدون روستا</option>
-    <option value="چاوشقلی">📍 چاوشقلی</option>
-    <option value="رهال">📍 رهال</option>
-    <option value="زری">📍 زری</option>
-    <option value="حبش سفلی">📍 حبش سفلی</option>
-    <option value="حبش علیا">📍 حبش علیا</option>
-    <option value="گیرناویگ">📍 گیرناویگ</option>
-  </select>
-  <textarea id="bulkInput" placeholder="کدهای رهگیری رو اینجا پیست کن (هر خط یک کد یا با فاصله/کاما)"></textarea>
-  <button class="green" onclick="bulkImport()">➕ افزودن کدها</button>
-  <div class="row">
-    <button class="purple" onclick="document.getElementById('screenshotInput').click()">🖼️ اسکرین‌شات‌ها (چندتایی)</button>
-    <button class="gray" onclick="pasteFromClipboard()">📋 پیست از کلیپ‌بورد</button>
+  <h3>➕ ثبت گروه جدید</h3>
+  <select id="categorySelect"></select>
+  <input type="text" id="newCategoryInput" placeholder="نام دسته جدید (اختیاری)" class="hidden">
+  <input type="text" id="newCategoryEmoji" placeholder="ایموجی دسته (اختیاری)" class="hidden">
+  <textarea id="namesInput" placeholder="اسم‌ها رو اینجا پیست کن (هر خط یک اسم)"></textarea>
+  <button class="green" onclick="addGroup()">➕ ثبت گروه</button>
+</div>
+
+<!-- لیست گروه‌ها و کپی -->
+<div class="card">
+  <h3>📋 گروه‌ها (برای کپی به روبیکا)</h3>
+  <div class="tabs">
+    <button id="tabUnsent" class="active" onclick="switchGroupTab('unsent')">📤 ارسال‌نشده</button>
+    <button id="tabAll" onclick="switchGroupTab('all')">📚 همه</button>
   </div>
-  <input type="file" id="screenshotInput" accept="image/*" multiple class="hidden" onchange="importFromScreenshots(event)">
-  <div id="ocrProgress" style="text-align:center; font-size:13px; color:#1e40af; margin:8px 0;"></div>
-</div>
-
-<!-- ثبت سریع روستایی -->
-<div class="card">
-  <h3>🏘️ ثبت سریع بسته روستایی (بدون کد رهگیری)</h3>
-  <select id="ruralVillage">
-    <option value="">— انتخاب روستا —</option>
-    <option value="چاوشقلی">📍 چاوشقلی</option>
-    <option value="رهال">📍 رهال</option>
-    <option value="زری">📍 زری</option>
-    <option value="حبش سفلی">📍 حبش سفلی</option>
-    <option value="حبش علیا">📍 حبش علیا</option>
-    <option value="گیرناویگ">📍 گیرناویگ</option>
+  <select id="filterCategory" onchange="renderGroups()">
+    <option value="">همه دسته‌ها</option>
   </select>
-  <input type="text" id="ruralName" placeholder="نام و نام خانوادگی تحویل‌گیرنده *">
-  <input type="tel" id="ruralPhone" placeholder="شماره تلفن (اختیاری)">
-  <button class="green" onclick="addRuralPackage()">➕ ثبت بسته روستایی</button>
+  <div id="groupsContainer"></div>
 </div>
 
-<!-- ثبت بسته پولی -->
-<div class="card">
-  <h3>💰 ثبت بسته پولی (پس‌کرایه)</h3>
-  <input type="text" id="paidName" placeholder="نام و نام خانوادگی تحویل‌گیرنده *">
-  <input type="tel" id="paidPhone" placeholder="شماره تلفن تحویل‌گیرنده *">
-  <select id="paidVillage">
-    <option value="">🏙️ شهری / بدون روستا</option>
-    <option value="چاوشقلی">📍 چاوشقلی</option>
-    <option value="رهال">📍 رهال</option>
-    <option value="زری">📍 زری</option>
-    <option value="حبش سفلی">📍 حبش سفلی</option>
-    <option value="حبش علیا">📍 حبش علیا</option>
-    <option value="گیرناویگ">📍 گیرناویگ</option>
-  </select>
-  <button class="teal" onclick="addPaidPackage()">➕ ثبت بسته پولی</button>
-</div>
-
-<!-- جستجو -->
+<!-- جستجو و تحویل -->
 <div class="card" id="searchCard">
   <h3>🔍 جستجو و تحویل</h3>
-  <div class="search-box">
-    <input type="text" id="searchInput" placeholder="کد رهگیری / نام / تلفن" oninput="searchData()">
-    <button onclick="searchData()">جستجو</button>
+  <div class="row">
+    <input type="text" id="searchInput" placeholder="بخشی از اسم مشتری" oninput="searchData()" style="margin:0;">
+    <button onclick="searchData()" style="width:auto; padding:10px 14px; margin:0;">جستجو</button>
   </div>
   <div id="searchResults"></div>
 </div>
 
-<!-- تب‌ها -->
+<!-- آمار -->
 <div class="card">
-  <h3>📋 لیست بسته‌ها</h3>
-  <div class="tabs">
-    <button id="tabPending" class="active" onclick="switchTab('pending')">⏳ مانده (<span id="pendingCount">0</span>)</button>
-    <button id="tabDelivered" onclick="switchTab('delivered')">✅ تحویل‌شده (<span id="deliveredCount">0</span>)</button>
-    <button id="tabPaid" onclick="switchTab('paid')">💰 پولی (<span id="paidCount">0</span>)</button>
-    <button id="tabRural" onclick="switchTab('rural')">🏘️ روستایی (<span id="ruralCount">0</span>)</button>
-  </div>
-  <select id="filterVillage" onchange="renderList()">
-    <option value="">همه مناطق</option>
-    <option value="چاوشقلی">چاوشقلی</option>
-    <option value="رهال">رهال</option>
-    <option value="زری">زری</option>
-    <option value="حبش سفلی">حبش سفلی</option>
-    <option value="حبش علیا">حبش علیا</option>
-    <option value="گیرناویگ">گیرناویگ</option>
-    <option value="none">شهری / بدون روستا</option>
-  </select>
-  <div id="packageListContainer"></div>
-</div>
-
-<!-- آمار مانده -->
-<div class="card">
-  <h3>⏳ آمار بسته‌های مانده (تحویل نشده)</h3>
-  <div id="pendingStats" style="font-size:14px"></div>
-</div>
-
-<!-- آمار تحویل‌شده ماهانه -->
-<div class="card">
-  <h3>📅 آمار تحویل‌شده‌های ماهانه (شمسی)</h3>
-  <select id="monthSelect" onchange="renderMonthlyStats()"></select>
-  <div id="monthlyStats"></div>
-  <button onclick="askAdmin('monthlyCsv')" style="margin-top:10px;">📤 خروجی آمار این ماه</button>
-</div>
-
-<!-- آمار بسته‌های پولی -->
-<div class="card">
-  <h3>💰 آمار بسته‌های پولی (جدا از بقیه)</h3>
-  <div id="paidStats" style="font-size:14px"></div>
-</div>
-
-<!-- آمار کلی روستاها -->
-<div class="card">
-  <h3>📍 آمار کل روستاها (تحویل‌شده)</h3>
-  <div id="villageStats" style="font-size:14px"></div>
+  <h3>📊 آمار به تفکیک دسته</h3>
+  <div id="statsContainer" style="font-size:14px"></div>
 </div>
 
 <!-- دکمه‌های مدیر -->
 <div class="card">
   <div class="row">
-    <button onclick="askAdmin('csv')">📤 خروجی کامل CSV</button>
+    <button onclick="askAdmin('export')">📤 خروجی CSV</button>
     <button class="red" onclick="askAdmin('clearAll')">🗑️ پاک کردن همه</button>
   </div>
 </div>
 
-<!-- مودال امضا و تحویل -->
+<!-- مودال امضا -->
 <div id="signModal" class="modal hidden">
   <div class="modal-content">
     <h3>✍️ تحویل و امضای مشتری</h3>
     <div id="signModalInfo" style="font-size:13px; margin-bottom:8px;"></div>
-
     <label style="font-size:13px; font-weight:bold; display:block; margin-top:8px;">نام و نام خانوادگی تحویل‌گیرنده:</label>
     <input type="text" id="deliverName" placeholder="نام تحویل‌گیرنده">
-
     <label style="font-size:13px; font-weight:bold; display:block; margin-top:8px;">شماره تلفن تحویل‌گیرنده:</label>
     <input type="tel" id="deliverPhone" placeholder="شماره تلفن تحویل‌گیرنده">
-
     <label style="font-size:13px; font-weight:bold; display:block; margin-top:8px;">✍️ امضا:</label>
     <canvas id="signaturePad"></canvas>
     <button class="gray" onclick="clearSignature()">🧹 پاک کردن امضا</button>
@@ -218,480 +116,326 @@
     </div>
     <input type="file" id="signatureImageInput" accept="image/*" capture="environment" class="hidden" onchange="loadSignatureImage(event)">
     <img id="signatureImagePreview" alt="پیش‌نمایش امضا">
-    <button class="green" style="margin-top:10px;" onclick="confirmDelivery()">✅ تایید تحویل و ثبت امضا</button>
+    <button class="green" style="margin-top:10px;" onclick="confirmDelivery()">✅ تایید تحویل</button>
   </div>
 </div>
 
 <script>
-const firebaseConfig = { apiKey:"YOUR_API_KEY", authDomain:"YOUR_AUTH_DOMAIN", projectId:"YOUR_PROJECT_ID", storageBucket:"YOUR_STORAGE_BUCKET", messagingSenderId:"YOUR_SENDER_ID", appId:"YOUR_APP_ID" };
 const ADMIN_PASSWORD = "1374";
-const VILLAGES = ["چاوشقلی","رهال","زری","حبش سفلی","حبش علیا","گیرناویگ"];
+const DEFAULT_CATEGORIES = [
+  { name: "بسته‌های عادی", emoji: "📦" },
+  { name: "گذرنامه", emoji: "📘" },
+  { name: "پایان خدمت", emoji: "🪖" },
+  { name: "اخطاریه", emoji: "⚖️" },
+  { name: "احضاریه", emoji: "📄" },
+  { name: "کرایه در مقصد", emoji: "💰" },
+  { name: "بلوبانک", emoji: "💳" },
+  { name: "بانک ملی", emoji: "🏦" },
+  { name: "ویپاد", emoji: "📱" },
+  { name: "بانکینو", emoji: "💠" },
+  { name: "بانک تجارت", emoji: "🏛️" },
+  { name: "بانک پارسیان", emoji: "🟣" },
+  { name: "بانک قرض‌الحسنه", emoji: "🤝" },
+  { name: "بانک توسعه", emoji: "🏢" },
+  { name: "بانک گرین", emoji: "🌿" },
+  { name: "بانک پاسارگاد", emoji: "🦁" },
+  { name: "آب", emoji: "💧" },
+  { name: "برق", emoji: "⚡" },
+  { name: "گواهینامه", emoji: "🚗" },
+  { name: "پست قطور", emoji: "🏘️" }
+];
+
+let categories = JSON.parse(localStorage.getItem('tahvilyarCategories') || 'null') || DEFAULT_CATEGORIES;
+let groups = JSON.parse(localStorage.getItem('tahvilyarGroups') || '[]');
+let customers = JSON.parse(localStorage.getItem('tahvilyarCustomers') || '[]');
+// customers: { id, groupId, name, delivered, deliverTime, deliverTimestamp, signature }
+let currentGroupTab = 'unsent';
+let currentDeliverId = null;
+let signatureImageData = '';
+
+function toPersianDate(ts) {
+  const d = new Date(ts), gy = d.getFullYear(), gm = d.getMonth() + 1, gd = d.getDate();
+  const g_d_m = [0,31,59,90,120,151,181,212,243,273,304,334];
+  let jy = (gy <= 1600) ? 0 : 979;
+  gy -= (gy <= 1600) ? 621 : 1600;
+  const gy2 = (gm > 2) ? (gy + 1) : gy;
+  let days = (365*gy) + Math.floor((gy2+3)/4) - Math.floor((gy2+99)/100) + Math.floor((gy2+399)/400) - 80 + gd + g_d_m[gm-1];
+  jy += 33 * Math.floor(days/12053); days %= 12053;
+  jy += 4 * Math.floor(days/1461); days %= 1461;
+  if (days > 365) { jy += Math.floor((days-1)/365); days = (days-1)%365; }
+  const jm = (days < 186) ? 1 + Math.floor(days/31) : 7 + Math.floor((days-186)/30);
+  const jd = 1 + ((days < 186) ? (days%31) : ((days-186)%30));
+  return { year: jy, month: jm, day: jd };
+}
 const PERSIAN_MONTHS = ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
 
-let useOnline=false, db=null, currentTab='pending', signatureImageData='', currentDeliverCode=null;
-let allCustomers = JSON.parse(localStorage.getItem('tahvilyarData') || '[]');
-
-function toPersianDate(ts){ const d=new Date(ts), gy=d.getFullYear(), gm=d.getMonth()+1, gd=d.getDate(); const g_d_m=[0,31,59,90,120,151,181,212,243,273,304,334]; let jy=(gy<=1600)?0:979; gy-=(gy<=1600)?621:1600; const gy2=(gm>2)?(gy+1):gy; let days=(365*gy)+Math.floor((gy2+3)/4)-Math.floor((gy2+99)/100)+Math.floor((gy2+399)/400)-80+gd+g_d_m[gm-1]; jy+=33*Math.floor(days/12053); days%=12053; jy+=4*Math.floor(days/1461); days%=1461; if(days>365){jy+=Math.floor((days-1)/365); days=(days-1)%365;} const jm=(days<186)?1+Math.floor(days/31):7+Math.floor((days-186)/30); const jd=1+((days<186)?(days%31):((days-186)%30)); return {year:jy,month:jm,day:jd}; }
-function getMonthKey(ts){ const p=toPersianDate(ts); return `${p.year}-${String(p.month).padStart(2,'0')}`; }
-function getMonthLabel(k){ const [y,m]=k.split('-'); return `${PERSIAN_MONTHS[parseInt(m)-1]} ${y}`; }
-
-function askAdmin(action){
-  const pass = prompt("🔐 رمز مدیر را وارد کنید:");
-  if(pass === ADMIN_PASSWORD){
-    if(action === 'clearAll') clearAll();
-    else if(action === 'csv') exportCSV();
-    else if(action === 'monthlyCsv') exportMonthlyCSV();
-  } else if(pass !== null) {
-    alert("❌ رمز اشتباه است! دسترسی ندارید.");
-  }
+function getDateLabel(ts) {
+  const p = toPersianDate(ts);
+  return `${p.day} ${PERSIAN_MONTHS[p.month-1]} ${p.year}`;
 }
 
-// ------ فیلتر هوشمند کد رهگیری ------
-function extractTrackingCodes(text) {
-  const allNumbers = text.match(/\d{12,25}/g) || [];
-  return allNumbers.filter(num => {
-    if (num.length === 11 && num.startsWith('09')) return false;
-    if (num.length === 10) return false;
-    if (num.length === 12 && num.startsWith('989')) return false;
-    if (num.length === 13 && (num.startsWith('09') || num.startsWith('989'))) return false;
-    if (num.length === 13 && !num.startsWith('0')) return false;
-    if (num.length === 14 && !num.startsWith('0')) return false;
-    if (num.length >= 19 && num.length <= 24) return true;
-    if ((num.length === 13 || num.length === 14) && num.startsWith('0')) return true;
-    return true;
+function saveAll() {
+  localStorage.setItem('tahvilyarCategories', JSON.stringify(categories));
+  localStorage.setItem('tahvilyarGroups', JSON.stringify(groups));
+  localStorage.setItem('tahvilyarCustomers', JSON.stringify(customers));
+}
+
+function initCategorySelect() {
+  const sel = document.getElementById('categorySelect');
+  sel.innerHTML = '';
+  categories.forEach((c, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = `${c.emoji} ${c.name}`;
+    sel.appendChild(opt);
+  });
+  const addNewOpt = document.createElement('option');
+  addNewOpt.value = 'new';
+  addNewOpt.textContent = '➕ افزودن دسته جدید';
+  sel.appendChild(addNewOpt);
+
+  const filterSel = document.getElementById('filterCategory');
+  filterSel.innerHTML = '<option value="">همه دسته‌ها</option>';
+  categories.forEach((c, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = `${c.emoji} ${c.name}`;
+    filterSel.appendChild(opt);
   });
 }
 
-// ------ وارد کردن دسته‌جمعی ------
-function bulkImport() {
-  const text = document.getElementById('bulkInput').value;
-  if (!text.trim()) { alert("کدی وارد نکردی!"); return; }
+document.getElementById('categorySelect').addEventListener('change', function() {
+  if (this.value === 'new') {
+    document.getElementById('newCategoryInput').classList.remove('hidden');
+    document.getElementById('newCategoryEmoji').classList.remove('hidden');
+  } else {
+    document.getElementById('newCategoryInput').classList.add('hidden');
+    document.getElementById('newCategoryEmoji').classList.add('hidden');
+  }
+});
 
-  const name = document.getElementById('bulkName').value.trim();
-  const phone = document.getElementById('bulkPhone').value.trim();
-  const village = document.getElementById('bulkVillage').value;
+function addGroup() {
+  let catIdx = document.getElementById('categorySelect').value;
+  const text = document.getElementById('namesInput').value.trim();
+  if (!text) { alert("اسمی وارد نکردی!"); return; }
 
-  const codes = extractTrackingCodes(text);
-  if (codes.length === 0) {
-    alert("کد رهگیری معتبری پیدا نشد!\nکدهای پستی باید بین ۱۲ تا ۲۵ رقم باشن.");
-    return;
+  if (catIdx === 'new') {
+    const newName = document.getElementById('newCategoryInput').value.trim();
+    const newEmoji = document.getElementById('newCategoryEmoji').value.trim() || '📌';
+    if (!newName) { alert("نام دسته جدید رو وارد کن!"); return; }
+    categories.push({ name: newName, emoji: newEmoji });
+    catIdx = categories.length - 1;
+    document.getElementById('newCategoryInput').value = '';
+    document.getElementById('newCategoryEmoji').value = '';
+    document.getElementById('newCategoryInput').classList.add('hidden');
+    document.getElementById('newCategoryEmoji').classList.add('hidden');
+    initCategorySelect();
+    document.getElementById('categorySelect').value = catIdx;
+  } else {
+    catIdx = parseInt(catIdx);
   }
 
-  let added = 0, duplicates = 0;
-  const seenInBatch = new Set();
+  const names = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  if (names.length === 0) { alert("اسم معتبری پیدا نشد!"); return; }
 
-  codes.forEach(code => {
-    if (seenInBatch.has(code)) { duplicates++; return; }
-    seenInBatch.add(code);
-    if (allCustomers.some(c => c.code === code)) { duplicates++; return; }
+  const group = {
+    id: Date.now().toString() + Math.random().toString(36).substr(2, 4),
+    categoryIdx: catIdx,
+    names: names,
+    timestamp: Date.now(),
+    dateLabel: getDateLabel(Date.now()),
+    sentToRubika: false
+  };
 
-    allCustomers.unshift({
+  groups.unshift(group);
+  names.forEach(name => {
+    customers.push({
       id: Date.now().toString() + Math.random().toString(36).substr(2, 4),
-      code: code,
+      groupId: group.id,
       name: name,
-      phone: phone,
-      village: village,
-      status: 'pending',
-      signature: '',
+      delivered: false,
       deliverTime: '',
-      timestamp: Date.now(),
-      isRural: false,
-      isPaid: false
+      deliverTimestamp: null,
+      signature: '',
+      deliverName: '',
+      deliverPhone: ''
     });
-    added++;
   });
 
-  localStorage.setItem('tahvilyarData', JSON.stringify(allCustomers));
-  document.getElementById('bulkInput').value = '';
+  saveAll();
+  document.getElementById('namesInput').value = '';
   renderAll();
-
-  let msg = `✅ ${added} بسته جدید اضافه شد.`;
-  if (duplicates > 0) msg += `\n⚠️ ${duplicates} کد تکراری نادیده گرفته شد.`;
-  alert(msg);
+  alert(`✅ گروه با ${names.length} اسم ثبت شد.`);
 }
 
-async function pasteFromClipboard() {
-  try {
-    const text = await navigator.clipboard.readText();
-    if (text && text.trim()) {
-      document.getElementById('bulkInput').value += "\n" + text.trim();
-    } else alert("کلیپ‌بورد خالیه!");
-  } catch (err) { alert("دسترسی به کلیپ‌بورد داده نشد."); }
+function renderAll() {
+  renderGroups();
+  renderStats();
+  searchData();
 }
 
-// ------ OCR از چند اسکرین‌شات ------
-async function importFromScreenshots(event) {
-  const files = Array.from(event.target.files);
-  if (files.length === 0) return;
-
-  const progressBox = document.getElementById('ocrProgress');
-  const bulkInput = document.getElementById('bulkInput');
-  let allCodes = [];
-  let processed = 0;
-
-  for (const file of files) {
-    processed++;
-    progressBox.innerText = `⏳ در حال پردازش عکس ${processed} از ${files.length}...`;
-
-    try {
-      const dataUrl = await fileToDataUrl(file);
-      const result = await Tesseract.recognize(dataUrl, 'eng');
-      const codes = extractTrackingCodes(result.data.text);
-      allCodes = allCodes.concat(codes);
-    } catch (err) {
-      console.error("خطا در عکس:", file.name, err);
-    }
-  }
-
-  const uniqueCodes = [...new Set(allCodes)];
-  if (uniqueCodes.length === 0) {
-    progressBox.innerText = "❌ هیچ کد معتبری در عکس‌ها پیدا نشد.";
-    return;
-  }
-
-  bulkInput.value = uniqueCodes.join("\n");
-  progressBox.innerText = `✅ ${uniqueCodes.length} کد پیدا شد و در کادر پایین قرار گرفت. حالا روی «افزودن کدها» بزن.`;
-  bulkInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  event.target.value = '';
+function switchGroupTab(tab) {
+  currentGroupTab = tab;
+  document.getElementById('tabUnsent').classList.toggle('active', tab === 'unsent');
+  document.getElementById('tabAll').classList.toggle('active', tab === 'all');
+  renderGroups();
 }
 
-function fileToDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = e => resolve(e.target.result);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
+function renderGroups() {
+  const container = document.getElementById('groupsContainer');
+  const filterCat = document.getElementById('filterCategory').value;
+  let list = groups;
+  if (currentGroupTab === 'unsent') list = list.filter(g => !g.sentToRubika);
+  if (filterCat !== '') list = list.filter(g => g.categoryIdx == parseInt(filterCat));
 
-// ------ ثبت سریع روستایی ------
-function addRuralPackage() {
-  const village = document.getElementById('ruralVillage').value;
-  const name = document.getElementById('ruralName').value.trim();
-  const phone = document.getElementById('ruralPhone').value.trim();
-
-  if (!village) { alert("روستا رو انتخاب کن!"); return; }
-  if (!name) { alert("نام تحویل‌گیرنده رو وارد کن!"); return; }
-
-  const ruralId = 'ROSTAYI-' + Date.now().toString().slice(-6) + '-' + Math.floor(Math.random() * 100);
-
-  allCustomers.unshift({
-    id: Date.now().toString() + Math.random().toString(36).substr(2, 4),
-    code: ruralId,
-    name: name,
-    phone: phone,
-    village: village,
-    status: 'pending',
-    signature: '',
-    deliverTime: '',
-    timestamp: Date.now(),
-    isRural: true,
-    isPaid: false
-  });
-
-  localStorage.setItem('tahvilyarData', JSON.stringify(allCustomers));
-  document.getElementById('ruralVillage').value = '';
-  document.getElementById('ruralName').value = '';
-  document.getElementById('ruralPhone').value = '';
-
-  renderAll();
-  alert("✅ بسته روستایی ثبت شد!");
-}
-
-// ------ ثبت بسته پولی ------
-function addPaidPackage() {
-  const name = document.getElementById('paidName').value.trim();
-  const phone = document.getElementById('paidPhone').value.trim();
-  const village = document.getElementById('paidVillage').value;
-
-  if (!name) { alert("نام تحویل‌گیرنده رو وارد کن!"); return; }
-  if (!phone) { alert("شماره تلفن تحویل‌گیرنده رو وارد کن!"); return; }
-
-  const paidId = 'PAID-' + Date.now().toString().slice(-6) + '-' + Math.floor(Math.random() * 100);
-
-  allCustomers.unshift({
-    id: Date.now().toString() + Math.random().toString(36).substr(2, 4),
-    code: paidId,
-    name: name,
-    phone: phone,
-    village: village,
-    status: 'pending',
-    signature: '',
-    deliverTime: '',
-    timestamp: Date.now(),
-    isRural: false,
-    isPaid: true
-  });
-
-  localStorage.setItem('tahvilyarData', JSON.stringify(allCustomers));
-  document.getElementById('paidName').value = '';
-  document.getElementById('paidPhone').value = '';
-  document.getElementById('paidVillage').value = '';
-
-  renderAll();
-  alert("✅ بسته پولی ثبت شد!");
-}
-
-// ------ جستجو ------
-function searchData() {
-  const q = document.getElementById('searchInput').value.trim();
-  const box = document.getElementById('searchResults');
-  if (!q) { box.innerHTML = ''; return; }
-
-  const results = allCustomers.filter(c =>
-    c.code.includes(q) ||
-    (c.name && c.name.includes(q)) ||
-    (c.phone && c.phone.includes(q))
-  );
-
-  if (results.length === 0) { box.innerHTML = '<div class="empty-msg">نتیجه‌ای پیدا نشد</div>'; return; }
-
-  results.sort((a, b) => {
-    if (a.status === 'pending' && b.status !== 'pending') return -1;
-    if (a.status !== 'pending' && b.status === 'pending') return 1;
-    return b.timestamp - a.timestamp;
-  });
+  if (list.length === 0) { container.innerHTML = '<div class="empty-msg">گروهی نیست</div>'; return; }
 
   let html = '';
-  results.forEach(c => {
-    const statusBadge = c.status === 'delivered'
-      ? '<span class="badge badge-done">تحویل شده</span>'
-      : '<span class="badge badge-pending">مانده</span>';
-    const typeBadge = c.isPaid
-      ? '<span class="badge badge-paid">پولی</span>'
-      : c.isRural
-        ? '<span class="badge badge-rural">روستایی</span>'
-        : '';
-    const dateStr = new Date(c.timestamp).toLocaleString('fa-IR');
-    const codeDisplay = c.isPaid
-      ? '💰 بسته پولی'
-      : c.isRural
-        ? '🏘️ بسته روستایی'
-        : c.code;
+  list.forEach(g => {
+    const cat = categories[g.categoryIdx] || { name: 'نامشخص', emoji: '📌' };
+    const groupCustomers = customers.filter(c => c.groupId === g.id);
+    const pendingCount = groupCustomers.filter(c => !c.delivered).length;
+    const totalCount = groupCustomers.length;
 
-    html += `<div class="search-result-item" style="${results.length === 1 ? 'border:2px solid #16a34a; background:#f0fdf4;' : ''}">
-      <div class="info">
-        <div class="code">${codeDisplay}</div>
-        <div class="date" style="font-size:11px; color:#64748b;">📅 ورود: ${dateStr}</div>
-        <div>${c.name || '---'} | ${c.phone || '---'}</div>
-        <div>${statusBadge} ${typeBadge} ${c.village ? '<span class="badge-village">'+c.village+'</span>' : '<span class="badge">شهری</span>'}</div>
-      </div>
+    let namesText = '';
+    groupCustomers.forEach((c, idx) => {
+      namesText += c.name;
+      if (idx < groupCustomers.length - 1) namesText += '\n';
+    });
+
+    const copyText = `${cat.emoji} ${cat.name} - ${g.dateLabel}\n${namesText}`;
+
+    html += `<div class="group-card">
+      <div class="group-title">${cat.emoji} ${cat.name} - ${g.dateLabel} ${g.sentToRubika ? '<span class="sent-badge">✅ ارسال شد</span>' : ''}</div>
+      <div class="names-list">${namesText}</div>
+      <div style="font-size:12px; color:#64748b; margin-top:4px;">مانده: ${pendingCount} از ${totalCount}</div>
       <div class="actions">
-        ${(!c.isRural && !c.isPaid) ? `<button class="edit-btn" onclick="editCode('${c.id}')">✏️ ویرایش کد</button>` : ''}
-        ${c.status === 'pending'
-          ? `<button class="green" onclick="openSignModal('${c.id}')">✍️ تحویل</button>`
-          : `<button class="gray" onclick="showSignature('${c.id}')">👁️ امضا</button>`}
-      </div>
-    </div>`;
-  });
-  box.innerHTML = html;
-
-  document.getElementById('searchCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-// ------ تب‌ها ------
-function switchTab(tab) {
-  currentTab = tab;
-  document.getElementById('tabPending').classList.toggle('active', tab === 'pending');
-  document.getElementById('tabDelivered').classList.toggle('active', tab === 'delivered');
-  document.getElementById('tabPaid').classList.toggle('active', tab === 'paid');
-  document.getElementById('tabRural').classList.toggle('active', tab === 'rural');
-  renderList();
-}
-
-function renderList() {
-  const filter = document.getElementById('filterVillage').value;
-  let list;
-  if (currentTab === 'pending') list = allCustomers.filter(c => c.status === 'pending' && !c.isPaid && !c.isRural);
-  else if (currentTab === 'delivered') list = allCustomers.filter(c => c.status === 'delivered' && !c.isPaid && !c.isRural);
-  else if (currentTab === 'paid') list = allCustomers.filter(c => c.isPaid);
-  else if (currentTab === 'rural') list = allCustomers.filter(c => c.isRural);
-
-  if (filter === 'none') list = list.filter(c => !c.village);
-  else if (filter) list = list.filter(c => c.village === filter);
-
-  document.getElementById('pendingCount').innerText = allCustomers.filter(c => c.status === 'pending' && !c.isPaid && !c.isRural).length;
-  document.getElementById('deliveredCount').innerText = allCustomers.filter(c => c.status === 'delivered' && !c.isPaid && !c.isRural).length;
-  document.getElementById('paidCount').innerText = allCustomers.filter(c => c.isPaid).length;
-  document.getElementById('ruralCount').innerText = allCustomers.filter(c => c.isRural).length;
-
-  const container = document.getElementById('packageListContainer');
-  if (list.length === 0) { container.innerHTML = '<div class="empty-msg">لیست خالیه</div>'; return; }
-  let html = '';
-  list.forEach(c => {
-    const dateStr = new Date(c.timestamp).toLocaleString('fa-IR');
-    const typeBadge = c.isPaid ? '<span class="badge badge-paid">پولی</span>' : (c.isRural ? '<span class="badge badge-rural">روستایی</span>' : '');
-    const codeDisplay = c.isPaid ? '💰 بسته پولی' : (c.isRural ? '🏘️ بسته روستایی' : c.code);
-
-    html += `<div class="package-item">
-      <div>
-        <div class="code">${codeDisplay}</div>
-        <div class="date">📅 ورود: ${dateStr}</div>
-        <div>${c.name || '---'} | ${c.phone || '---'}</div>
-        <div>${typeBadge} ${c.village ? '<span class="badge-village">'+c.village+'</span>' : '<span class="badge">شهری</span>'}</div>
-      </div>
-      <div class="actions">
-        ${(!c.isRural && !c.isPaid) ? `<button class="edit-btn" onclick="editCode('${c.id}')">✏️ ویرایش کد</button>` : ''}
-        ${c.status === 'pending'
-          ? `<button class="green" onclick="openSignModal('${c.id}')">✍️ تحویل</button>`
-          : `<button class="gray" onclick="showSignature('${c.id}')">👁️ امضا</button>`}
+        <button class="green" onclick="copyGroupText('${g.id}')">📋 کپی برای روبیکا</button>
+        ${!g.sentToRubika ? `<button class="gray" onclick="markSent('${g.id}')">✅ ارسال شد</button>` : `<button class="gray" onclick="unmarkSent('${g.id}')">↩️ برگرداندن</button>`}
+        <button class="red" onclick="deleteGroup('${g.id}')">🗑️ حذف گروه</button>
       </div>
     </div>`;
   });
   container.innerHTML = html;
 }
 
-function renderAll() {
-  renderList();
-  renderPendingStats();
-  renderVillageStats();
-  renderPaidStats();
-  initMonthSelect();
-  renderMonthlyStats();
+function copyGroupText(groupId) {
+  const g = groups.find(x => x.id === groupId);
+  if (!g) return;
+  const cat = categories[g.categoryIdx];
+  const groupCustomers = customers.filter(c => c.groupId === g.id);
+  let namesText = groupCustomers.map(c => c.name).join('\n');
+  const copyText = `${cat.emoji} ${cat.name} - ${g.dateLabel}\n${namesText}`;
+  navigator.clipboard.writeText(copyText).then(() => {
+    alert("✅ متن کپی شد. حالا توی روبیکا پیست کن.");
+  }).catch(() => {
+    alert("کپی نشد. دستی کپی کن:\n" + copyText);
+  });
 }
 
-// ------ ویرایش کد (فقط مدیر) ------
-function editCode(id) {
-  const c = allCustomers.find(x => x.id === id);
-  if (!c) { alert("بسته پیدا نشد!"); return; }
-
-  if (c.isRural || c.isPaid) {
-    alert("این بسته کد رهگیری نداره.");
-    return;
-  }
-
-  const pass = prompt("🔐 رمز مدیر را برای ویرایش کد وارد کنید:");
-  if (pass !== ADMIN_PASSWORD) {
-    if (pass !== null) alert("❌ رمز اشتباه است! دسترسی ندارید.");
-    return;
-  }
-
-  const newCode = prompt("کد رهگیری جدید را وارد کنید:\n(کد قبلی: " + c.code + ")", c.code);
-  if (newCode === null) return;
-  const trimmed = newCode.trim();
-
-  if (!trimmed) { alert("کد نمی‌تونه خالی باشه!"); return; }
-  if (trimmed.length < 12 || trimmed.length > 25) { alert("کد باید بین ۱۲ تا ۲۵ رقم باشه!"); return; }
-  if (!/^\d+$/.test(trimmed)) { alert("کد باید فقط شامل اعداد باشه!"); return; }
-  if (trimmed === c.code) { return; }
-  if (allCustomers.some(x => x.code === trimmed && x.id !== id)) { alert("⚠️ این کد قبلاً برای بسته دیگه‌ای ثبت شده!"); return; }
-
-  c.code = trimmed;
-  localStorage.setItem('tahvilyarData', JSON.stringify(allCustomers));
+function markSent(groupId) {
+  const g = groups.find(x => x.id === groupId);
+  if (g) { g.sentToRubika = true; saveAll(); renderGroups(); }
+}
+function unmarkSent(groupId) {
+  const g = groups.find(x => x.id === groupId);
+  if (g) { g.sentToRubika = false; saveAll(); renderGroups(); }
+}
+function deleteGroup(groupId) {
+  const pass = prompt("🔐 رمز مدیر:");
+  if (pass !== ADMIN_PASSWORD) { if (pass !== null) alert("رمز اشتباه!"); return; }
+  if (!confirm("این گروه و همه اسم‌هاش حذف بشه؟")) return;
+  groups = groups.filter(g => g.id !== groupId);
+  customers = customers.filter(c => c.groupId !== groupId);
+  saveAll();
   renderAll();
-  searchData();
-  alert("✅ کد با موفقیت ویرایش شد.");
 }
 
-// ------ آمار مانده (بدون پولی و روستایی) ------
-function renderPendingStats() {
-  const box = document.getElementById('pendingStats');
-  const pending = allCustomers.filter(c => c.status === 'pending' && !c.isPaid && !c.isRural);
-  const cityCount = pending.filter(c => !c.village).length;
-  const total = pending.length;
+function searchData() {
+  const q = document.getElementById('searchInput').value.trim();
+  const box = document.getElementById('searchResults');
+  if (!q) { box.innerHTML = ''; return; }
 
-  let html = `<div class="stat-total">⏳ کل بسته‌های مانده: <b>${total}</b> بسته</div>`;
-  html += `<div class="stat-row"><span>🏙️ شهری</span><span><b>${cityCount}</b> بسته</span></div>`;
-  VILLAGES.forEach(v => {
-    const count = pending.filter(c => c.village === v).length;
-    html += `<div class="stat-row"><span>📍 ${v}</span><span><b>${count}</b> بسته</span></div>`;
+  const results = customers.filter(c => c.name.includes(q));
+  if (results.length === 0) { box.innerHTML = '<div class="empty-msg">نتیجه‌ای پیدا نشد</div>'; return; }
+
+  results.sort((a, b) => {
+    if (!a.delivered && b.delivered) return -1;
+    if (a.delivered && !b.delivered) return 1;
+    return 0;
+  });
+
+  let html = '';
+  results.forEach(c => {
+    const g = groups.find(x => x.id === c.groupId);
+    const cat = g ? categories[g.categoryIdx] : { emoji: '📌', name: 'نامشخص' };
+    const badge = c.delivered
+      ? '<span class="sent-badge">تحویل شده</span>'
+      : '<span style="background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:999px; font-size:11px;">مانده</span>';
+
+    html += `<div class="search-result-item">
+      <div>
+        <div><b>${c.name}</b></div>
+        <div style="font-size:12px; color:#64748b;">${cat.emoji} ${cat.name} - ${g ? g.dateLabel : ''}</div>
+        <div>${badge}</div>
+      </div>
+      <div class="actions">
+        ${!c.delivered
+          ? `<button class="green" onclick="openSignModal('${c.id}')">✍️ تحویل</button>`
+          : `<button class="gray" onclick="showSignature('${c.id}')">👁️ امضا</button>`}
+      </div>
+    </div>`;
   });
   box.innerHTML = html;
 }
 
-// ------ آمار کلی روستاها (تحویل‌شده عادی) ------
-function renderVillageStats() {
-  const box = document.getElementById('villageStats');
-  const delivered = allCustomers.filter(c => c.status === 'delivered' && !c.isPaid && !c.isRural);
-  const cityCount = delivered.filter(c => !c.village).length;
+function renderStats() {
+  const container = document.getElementById('statsContainer');
+  let html = '';
+  let totalPending = 0, totalDelivered = 0;
+  const statsByCat = {};
 
-  let html = `<div class="stat-total">✅ کل تحویل‌شده‌ها: <b>${delivered.length}</b> بسته</div>`;
-  html += `<div class="stat-row"><span>🏙️ شهری</span><span><b>${cityCount}</b> بسته</span></div>`;
-  VILLAGES.forEach(v => {
-    const count = delivered.filter(c => c.village === v).length;
-    html += `<div class="stat-row"><span>📍 ${v}</span><span><b>${count}</b> بسته</span></div>`;
+  customers.forEach(c => {
+    const g = groups.find(x => x.id === c.groupId);
+    if (!g) return;
+    const catIdx = g.categoryIdx;
+    if (!statsByCat[catIdx]) statsByCat[catIdx] = { pending: 0, delivered: 0 };
+    if (c.delivered) { statsByCat[catIdx].delivered++; totalDelivered++; }
+    else { statsByCat[catIdx].pending++; totalPending++; }
   });
-  box.innerHTML = html;
+
+  html += `<div class="stat-total">📦 کل: ${customers.length} | ⏳ مانده: ${totalPending} | ✅ تحویل‌شده: ${totalDelivered}</div>`;
+
+  Object.keys(statsByCat).forEach(catIdx => {
+    const cat = categories[catIdx];
+    if (!cat) return;
+    const s = statsByCat[catIdx];
+    html += `<div class="stat-row"><span>${cat.emoji} ${cat.name}</span><span>⏳ ${s.pending} | ✅ ${s.delivered}</span></div>`;
+  });
+
+  container.innerHTML = html;
 }
 
-// ------ آمار بسته‌های پولی ------
-function renderPaidStats() {
-  const box = document.getElementById('paidStats');
-  const paid = allCustomers.filter(c => c.isPaid);
-  const paidPending = paid.filter(c => c.status === 'pending').length;
-  const paidDelivered = paid.filter(c => c.status === 'delivered').length;
-
-  let html = `<div class="stat-total">💰 کل بسته‌های پولی: <b>${paid.length}</b> بسته</div>`;
-  html += `<div class="stat-row"><span>⏳ مانده</span><span><b>${paidPending}</b> بسته</span></div>`;
-  html += `<div class="stat-row"><span>✅ تحویل‌شده</span><span><b>${paidDelivered}</b> بسته</span></div>`;
-  box.innerHTML = html;
-}
-
-function initMonthSelect() {
-  const sel = document.getElementById('monthSelect');
-  const months = new Set();
-  allCustomers.filter(c => c.status === 'delivered' && !c.isPaid && !c.isRural).forEach(c => {
-    months.add(getMonthKey(c.deliverTimestamp || c.timestamp));
-  });
-  months.add(getMonthKey(Date.now()));
-  const sorted = Array.from(months).sort().reverse();
-  sel.innerHTML = '';
-  sorted.forEach(m => {
-    const opt = document.createElement('option');
-    opt.value = m;
-    opt.textContent = getMonthLabel(m);
-    sel.appendChild(opt);
-  });
-}
-
-function renderMonthlyStats() {
-  const sel = document.getElementById('monthSelect'), key = sel.value, box = document.getElementById('monthlyStats');
-  if (!key) { box.innerHTML = '<div class="empty-msg">ماهی ثبت نشده</div>'; return; }
-  const monthly = allCustomers.filter(c => {
-    const ts = c.deliverTimestamp || c.timestamp;
-    return c.status === 'delivered' && !c.isPaid && !c.isRural && getMonthKey(ts) === key;
-  });
-  const totalPkgs = monthly.length;
-  const cityPkgs = monthly.filter(c => !c.village).length;
-  let html = `<div class="stat-total">📦 تحویل‌شده‌های ${getMonthLabel(key)}: <b>${totalPkgs}</b> بسته</div>`;
-  html += `<div class="stat-row"><span>🏙️ شهری</span><span><b>${cityPkgs}</b> بسته</span></div>`;
-  VILLAGES.forEach(v => {
-    const count = monthly.filter(c => c.village === v).length;
-    html += `<div class="stat-row"><span>📍 ${v}</span><span><b>${count}</b> بسته</span></div>`;
-  });
-  box.innerHTML = html;
-}
-
-function exportMonthlyCSV() {
-  const sel = document.getElementById('monthSelect'), key = sel.value;
-  if (!key) { alert("ماهی انتخاب نشده!"); return; }
-  const monthly = allCustomers.filter(c => {
-    const ts = c.deliverTimestamp || c.timestamp;
-    return c.status === 'delivered' && !c.isPaid && !c.isRural && getMonthKey(ts) === key;
-  });
-  if (monthly.length === 0) { alert("برای این ماه اطلاعاتی نیست!"); return; }
-  let csv = `\uFEFFآمار ماه ${getMonthLabel(key)}\n`;
-  csv += "منطقه,تعداد تحویل‌شده\n";
-  const cityPkgs = monthly.filter(c => !c.village).length;
-  csv += `شهری,${cityPkgs}\n`;
-  VILLAGES.forEach(v => {
-    const pk = monthly.filter(c => c.village === v).length;
-    csv += `${v},${pk}\n`;
-  });
-  csv += `مجموع کل,${monthly.length}\n`;
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = `آمار_${getMonthLabel(key)}.csv`;
-  link.click();
+function askAdmin(action) {
+  const pass = prompt("🔐 رمز مدیر:");
+  if (pass !== ADMIN_PASSWORD) { if (pass !== null) alert("رمز اشتباه!"); return; }
+  if (action === 'clearAll') {
+    if (confirm("همه اطلاعات پاک بشه؟")) {
+      groups = []; customers = [];
+      saveAll(); renderAll();
+    }
+  } else if (action === 'export') {
+    exportCSV();
+  }
 }
 
 function exportCSV() {
-  if (allCustomers.length === 0) { alert("لیست خالیه!"); return; }
-  let csv = "\uFEFFکد رهگیری,نام تحویل‌گیرنده,تلفن تحویل‌گیرنده,منطقه,وضعیت,تاریخ ورود,زمان تحویل,نوع\n";
-  allCustomers.forEach(c => {
-    const type = c.isPaid ? 'پولی' : (c.isRural ? 'روستایی' : 'عادی');
-    csv += `"${c.code}","${c.name}","${c.phone}","${c.village || 'شهری'}","${c.status === 'delivered' ? 'تحویل شده' : 'مانده'}","${new Date(c.timestamp).toLocaleString('fa-IR')}","${c.deliverTime || ''}","${type}"\n`;
+  if (customers.length === 0) { alert("لیست خالیه!"); return; }
+  let csv = "\uFEFFدسته,تاریخ گروه,نام مشتری,وضعیت,زمان تحویل,نام تحویل‌گیرنده,تلفن تحویل‌گیرنده\n";
+  customers.forEach(c => {
+    const g = groups.find(x => x.id === c.groupId);
+    const cat = g ? categories[g.categoryIdx] : { name: 'نامشخص' };
+    csv += `"${cat.name}","${g ? g.dateLabel : ''}","${c.name}","${c.delivered ? 'تحویل شده' : 'مانده'}","${c.deliverTime || ''}","${c.deliverName || ''}","${c.deliverPhone || ''}"\n`;
   });
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
@@ -700,70 +444,55 @@ function exportCSV() {
   link.click();
 }
 
-function clearAll() {
-  if (confirm("همه اطلاعات پاک بشه؟ (غیرقابل بازگشت)")) {
-    allCustomers = [];
-    localStorage.setItem('tahvilyarData', '[]');
-    renderAll();
-  }
-}
-
-// ------ مودال امضا و تحویل ------
-function openSignModal(id) {
-  currentDeliverCode = id;
-  const c = allCustomers.find(x => x.id === id);
-  const codeText = c.isPaid ? 'بسته پولی' : (c.isRural ? 'بسته روستایی' : c.code);
-  document.getElementById('signModalInfo').innerHTML = `
-    کد/نوع: <b style="direction:ltr; display:inline-block;">${codeText}</b>
-  `;
+// ------ مودال امضا ------
+function openSignModal(customerId) {
+  currentDeliverId = customerId;
+  const c = customers.find(x => x.id === customerId);
+  if (!c) return;
+  const g = groups.find(x => x.id === c.groupId);
+  const cat = g ? categories[g.categoryIdx] : { emoji: '📌', name: 'نامشخص' };
+  document.getElementById('signModalInfo').innerHTML = `<b>${c.name}</b><br>${cat.emoji} ${cat.name} - ${g ? g.dateLabel : ''}`;
   document.getElementById('deliverName').value = c.name || '';
-  document.getElementById('deliverPhone').value = c.phone || '';
+  document.getElementById('deliverPhone').value = c.deliverPhone || '';
   document.getElementById('signModal').classList.remove('hidden');
   setTimeout(() => { resizeCanvas(); clearSignature(); }, 100);
 }
 
 function closeSignModal() {
   document.getElementById('signModal').classList.add('hidden');
-  currentDeliverCode = null;
+  currentDeliverId = null;
   clearSignature();
 }
 
 function confirmDelivery() {
   const signature = getSignatureData();
-  if (!signature) { alert("لطفاً امضا بگیر یا عکس بگیر!"); return; }
-
+  if (!signature) { alert("امضا بگیر یا عکس بگیر!"); return; }
   const deliverName = document.getElementById('deliverName').value.trim();
   const deliverPhone = document.getElementById('deliverPhone').value.trim();
-  if (!deliverName || !deliverPhone) {
-    alert("نام و شماره تلفن تحویل‌گیرنده رو وارد کن!");
-    return;
-  }
-
-  const c = allCustomers.find(x => x.id === currentDeliverCode);
-  if (!c) { alert("خطا!"); return; }
-  if (c.status === 'delivered') { alert("⚠️ این بسته قبلاً تحویل داده شده!"); closeSignModal(); return; }
-
-  c.name = deliverName;
-  c.phone = deliverPhone;
-  c.status = 'delivered';
+  if (!deliverName || !deliverPhone) { alert("نام و تلفن تحویل‌گیرنده رو وارد کن!"); return; }
+  const c = customers.find(x => x.id === currentDeliverId);
+  if (!c) return;
+  if (c.delivered) { alert("قبلاً تحویل شده!"); closeSignModal(); return; }
+  c.delivered = true;
+  c.deliverName = deliverName;
+  c.deliverPhone = deliverPhone;
   c.signature = signature;
   c.deliverTime = new Date().toLocaleString('fa-IR');
   c.deliverTimestamp = Date.now();
-  localStorage.setItem('tahvilyarData', JSON.stringify(allCustomers));
+  saveAll();
   closeSignModal();
   renderAll();
   alert("✅ تحویل ثبت شد!");
 }
 
-function showSignature(id) {
-  const c = allCustomers.find(x => x.id === id);
+function showSignature(customerId) {
+  const c = customers.find(x => x.id === customerId);
   if (!c || !c.signature) return;
-  const codeText = c.isPaid ? 'بسته پولی' : (c.isRural ? 'بسته روستایی' : c.code);
   let html = `<div class="modal" onclick="this.remove()"><div class="modal-content">
     <h3>اطلاعات تحویل</h3>
-    <p><b>کد/نوع:</b> <span style="direction:ltr; display:inline-block;">${codeText}</span></p>
-    <p><b>نام تحویل‌گیرنده:</b> ${c.name || '---'}</p>
-    <p><b>تلفن:</b> ${c.phone || '---'}</p>
+    <p><b>نام:</b> ${c.name}</p>
+    <p><b>تحویل‌گیرنده:</b> ${c.deliverName || '---'}</p>
+    <p><b>تلفن:</b> ${c.deliverPhone || '---'}</p>
     <p><b>زمان تحویل:</b> ${c.deliverTime}</p>
     <img src="${c.signature}" style="width:100%; border-radius:8px;">
     <button class="gray" onclick="this.closest('.modal').remove()">بستن</button>
@@ -816,15 +545,8 @@ function clearSignature() {
 function getSignatureData() { if (signatureImageData) return signatureImageData; return hasSignature ? canvas.toDataURL('image/png') : ''; }
 function loadSignatureImage(event) { const file = event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = (e) => { signatureImageData = e.target.result; const p = document.getElementById('signatureImagePreview'); p.src = signatureImageData; p.style.display = 'block'; }; reader.readAsDataURL(file); }
 
-function initFirebase() {
-  if (firebaseConfig.apiKey === "YOUR_API_KEY") {
-    document.getElementById('syncStatus').innerText = "⚠️ حالت آفلاین - اطلاعات روی گوشی ذخیره می‌شه";
-    document.getElementById('syncStatus').style.color = "#ea580c";
-    return;
-  }
-}
-
-initFirebase();
+// راه‌اندازی
+initCategorySelect();
 renderAll();
 </script>
 </body>
