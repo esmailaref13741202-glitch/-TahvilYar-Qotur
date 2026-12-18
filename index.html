@@ -1,106 +1,56 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#123b56">
-<title>تحویل‌یار قطور</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#12345a"><title>آزمایش اتصال تحویل‌یار قطور</title>
 <style>
-:root{--navy:#123b56;--blue:#176b87;--bg:#f2f6f8;--line:#dce5ea;--ink:#172b38;--muted:#607583;--red:#a93232;--green:#16744a}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.7}
-header{background:linear-gradient(120deg,#102f47,#176b87);color:white;padding:18px 16px 22px}
-header h1{font-size:22px;margin:0}header p{margin:3px 0 0;color:#d9eaf1;font-size:13px}
-main{max-width:760px;margin:auto;padding:14px}
-.card{background:white;border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:13px;box-shadow:0 3px 12px #16394b0a}
-h2{font-size:17px;margin:0 0 12px;color:var(--navy)}
-label{display:block;font-size:13px;font-weight:bold;margin:10px 0 4px}
-input,textarea,button{font:inherit}input,textarea{width:100%;border:1px solid #cbd8df;border-radius:10px;padding:11px;background:#fff;color:var(--ink);outline:none}
-input:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px #176b8717}
-textarea{min-height:72px;resize:vertical}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-button{border:0;border-radius:10px;padding:11px 14px;font-weight:bold;cursor:pointer}
-.primary{background:var(--navy);color:white}.secondary{background:#e8f1f5;color:var(--navy)}.danger{background:#fff0f0;color:var(--red)}
-.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.small{font-size:12px;color:var(--muted)}
-.codes{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
-.code{background:#edf4f7;border:1px solid #d5e3e9;border-radius:8px;padding:4px 8px;font-size:13px;direction:ltr}
-#signature{width:100%;height:160px;border:1px dashed #91a8b5;border-radius:10px;touch-action:none;background:#fff}
-.toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px}
-#cameraWrap{display:none;margin-top:10px}video{width:100%;border-radius:12px;background:#101820;max-height:300px}
-.record{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:9px}
-.record strong{color:var(--navy)}.record .meta{font-size:12px;color:var(--muted)}
-#notice{font-size:13px;margin-top:8px;color:var(--green)}
-footer{text-align:center;color:#71838d;font-size:11px;padding:10px}
-@media(max-width:520px){.row{grid-template-columns:1fr}main{padding:10px}.card{padding:13px}}
-</style></head>
-<body>
-<header><h1>تحویل‌یار قطور</h1><p>ثبت و جست‌وجوی تحویل مرسوله — نسخه آزمایشی آفلاین</p></header>
-<main>
+:root{font-family:Tahoma,Arial,sans-serif;color:#14263d;background:#f2f5f9}*{box-sizing:border-box}body{margin:0;padding:16px}.wrap{max-width:560px;margin:auto}.head{background:#12345a;color:white;padding:20px;border-radius:18px;margin-bottom:14px}.head h1{font-size:21px;margin:0 0 8px}.head p{font-size:13px;line-height:1.9;margin:0;color:#dbe8f6}.card{background:white;border:1px solid #e0e7ef;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 4px 16px #16365a0a}.label{font-size:13px;font-weight:bold;display:block;margin:10px 0 7px}input,textarea,button{font:inherit;width:100%;border-radius:11px;padding:13px;border:1px solid #cbd5e1;font-size:15px}input{text-align:center;letter-spacing:2px}button{border:0;background:#1769aa;color:white;font-weight:bold;margin-top:9px;cursor:pointer}button.secondary{background:#e8eff7;color:#12345a}button:disabled{opacity:.5}.roles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.status{padding:12px;border-radius:11px;background:#eef3f8;font-size:13px;line-height:1.8}.status.ok{background:#e7f7ed;color:#176238}.status.bad{background:#fff0ee;color:#9b2c20}.log{height:180px;overflow:auto;background:#101d2b;color:#e8f1fb;padding:12px;border-radius:11px;font-size:12px;line-height:1.9;white-space:pre-wrap}.small{font-size:12px;line-height:1.9;color:#586b80}.msgrow{display:flex;gap:8px}.msgrow input{flex:1;min-width:0;text-align:right;letter-spacing:0}.msgrow button{width:100px;margin:0}.pill{display:inline-block;background:#dceaf8;color:#12345a;border-radius:30px;padding:4px 9px;font-size:11px;margin-top:8px}
+</style>
+</head>
+<body><main class="wrap">
+<header class="head"><h1>تحویل‌یار قطور | آزمایش اتصال دو گوشی</h1><p>آزمایش ردوبدل‌کردن پیام بین گوشی ایرانسل و همراه اول. این ابزار فقط برای تست ارتباط است و سوابق واقعی پستی را ذخیره نمی‌کند.</p><span class="pill">نسخه آزمایشی — بدون ورود اطلاعات مشتری</span></header>
 <section class="card">
-<h2>ثبت تحویل جدید</h2>
-<div class="row"><div><label for="recipient">نام و نام خانوادگی گیرنده</label><input id="recipient" autocomplete="name" placeholder="نام گیرنده"></div><div><label for="phone">شماره موبایل</label><input id="phone" inputmode="tel" placeholder="09xxxxxxxxx"></div></div>
-<label for="codeInput">کد رهگیری مرسوله</label>
-<div class="row"><input id="codeInput" dir="ltr" placeholder="کد را وارد یا اسکن کنید"><button class="secondary" id="scanBtn" type="button">📷 اسکن بارکد</button></div>
-<div class="actions"><button class="secondary" id="addCode" type="button">افزودن کد به این تحویل</button><button class="secondary" id="stopScan" type="button" style="display:none">بستن دوربین</button></div>
-<div id="cameraWrap"><video id="video" playsinline muted></video><p class="small">بارکد را داخل کادر دوربین قرار دهید. اگر دوربین یا تشخیص بارکد پشتیبانی نشد، کد را دستی وارد کنید.</p></div>
-<div id="codes" class="codes"></div>
-<label for="deliverer">نام تحویل‌دهنده</label><input id="deliverer" placeholder="نام کارمند یا مأمور تحویل">
-<label for="notes">توضیحات (اختیاری)</label><textarea id="notes" placeholder="مثلاً تحویل به نماینده خانواده..."></textarea>
-<label>امضای گیرنده</label><canvas id="signature"></canvas>
-<div class="actions"><button class="secondary" id="clearSig" type="button">پاک‌کردن امضا</button><button class="primary" id="save" type="button">ثبت نهایی تحویل</button></div>
-<div id="notice" role="status"></div>
+<div id="status" class="status">در حال آماده‌سازی سرویس ارتباطی…</div>
+<label class="label" for="room">کد مشترک اتاق (روی هر دو گوشی دقیقاً یکسان)</label>
+<input id="room" maxlength="20" value="QOTUR123" autocapitalize="characters" autocomplete="off">
+<p class="small">برای آزمایش اول همین کد را روی هر دو گوشی نگه دارید. اگر بعداً خواستید کد دیگری انتخاب کنید، فقط حروف انگلیسی و عدد وارد کنید.</p>
+<div class="roles"><button id="host">گوشی اول: ایجاد اتاق</button><button id="join" class="secondary">گوشی دوم: پیوستن</button></div>
+<button id="close" class="secondary">قطع اتصال / شروع دوباره</button>
 </section>
 <section class="card">
-<h2>جست‌وجوی سوابق</h2><input id="search" placeholder="نام، موبایل یا کد رهگیری را جست‌وجو کنید">
-<div class="actions"><button class="secondary" id="exportCsv">خروجی CSV</button><button class="secondary" id="backup">پشتیبان‌گیری</button><button class="secondary" id="restoreBtn">بازیابی پشتیبان</button><button class="danger" id="deleteAll">حذف همه سوابق</button><input id="restoreFile" type="file" accept=".json,application/json" hidden></div>
-<div id="results"></div>
+<label class="label">ارسال پیام آزمایشی</label>
+<div class="msgrow"><input id="message" placeholder="مثلاً سلام از گوشی اسماعیل" disabled><button id="send" disabled>ارسال</button></div>
+<p class="small">بعد از نمایش وضعیت «متصل»، از هر دو گوشی یک پیام بفرستید. پیام‌ها فقط در همین صفحه نمایش داده می‌شوند.</p>
 </section>
-<section class="card">
-<h2>نکات مهم نسخه آزمایشی</h2>
-<p class="small">اطلاعات این نسخه فقط روی همین گوشی و در حافظه مرورگر ذخیره می‌شود؛ بین دو گوشی همگام نیست. پاک‌کردن داده‌های مرورگر یا تعویض گوشی ممکن است سوابق را از بین ببرد؛ مرتب فایل پشتیبان بگیرید. این برنامه به‌تنهایی رسید رسمی شرکت پست محسوب نمی‌شود.</p>
-<p class="small">اسکن دوربین در مرورگر معمولاً به صفحه امن HTTPS و پشتیبانی مرورگر از BarcodeDetector نیاز دارد. بازکردن مستقیم فایل HTML از حافظه گوشی ممکن است دسترسی دوربین را مسدود کند.</p>
-</section>
-</main><footer>تحویل‌یار قطور — نسخه آزمایشی</footer>
+<section class="card"><b>گزارش اتصال</b><div id="log" class="log" style="margin-top:10px">برنامه آماده است. روی گوشی اول «ایجاد اتاق» و روی گوشی دوم «پیوستن» را بزنید.</div></section>
+<section class="card"><b>نکته مهم</b><p class="small">این آزمایش برای برقراری ارتباط از طریق سرویس سیگنال‌دهی PeerJS و ارتباط داده WebRTC طراحی شده است. در دسترس بودن سرویس و عبور ارتباط از محدودیت‌های اپراتورها تضمین‌شده نیست. اگر متصل نشد، نتیجه به معنی خراب‌بودن گوشی‌ها نیست؛ ممکن است سرویس واسط یا مسیر شبکه مسدود باشد. برای استفاده واقعی باید سرور قابل اتکا و در صورت نیاز TURN اختصاصی راه‌اندازی شود.</p></section>
+</main>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-(()=> {
-const $=id=>document.getElementById(id);
-const DB='tahvilyar_qotur_records_v1', PREF='tahvilyar_qotur_deliverer';
-let records=[], pendingCodes=[], stream=null, detector=null, scanning=false;
-try{records=JSON.parse(localStorage.getItem(DB)||'[]');if(!Array.isArray(records))records=[]}catch{records=[]}
-$('deliverer').value=localStorage.getItem(PREF)||'';
-const canvas=$('signature'),ctx=canvas.getContext('2d');let drawing=false,hasInk=false;
-function resizeCanvas(){const r=canvas.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1);let old=null;try{old=canvas.toDataURL()}catch{}canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.lineWidth=2.4;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#132f40';if(old&&hasInk){let im=new Image();im.onload=()=>ctx.drawImage(im,0,0,r.width,r.height);im.src=old}}
-function point(e){let r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
-canvas.addEventListener('pointerdown',e=>{drawing=true;hasInk=true;canvas.setPointerCapture(e.pointerId);let p=point(e);ctx.beginPath();ctx.moveTo(p.x,p.y)});
-canvas.addEventListener('pointermove',e=>{if(!drawing)return;let p=point(e);ctx.lineTo(p.x,p.y);ctx.stroke()});
-['pointerup','pointercancel','lostpointercapture'].forEach(n=>canvas.addEventListener(n,()=>drawing=false));
-function clearSig(){ctx.clearRect(0,0,canvas.width,canvas.height);hasInk=false}
-$('clearSig').onclick=clearSig;requestAnimationFrame(resizeCanvas);
-window.addEventListener('resize',()=>{if(!hasInk)resizeCanvas()});
-function persist(){localStorage.setItem(DB,JSON.stringify(records))}
-function renderCodes(){$('codes').innerHTML='';pendingCodes.forEach((c,i)=>{let s=document.createElement('span');s.className='code';s.textContent=c+'  ×';s.title='برای حذف لمس کنید';s.onclick=()=>{pendingCodes.splice(i,1);renderCodes()};$('codes').append(s)})}
-function addCode(){let c=$('codeInput').value.trim();if(!c){msg('ابتدا کد رهگیری را وارد یا اسکن کنید.',true);return}if(pendingCodes.includes(c)){msg('این کد قبلاً به همین تحویل اضافه شده است.',true);return}pendingCodes.push(c);$('codeInput').value='';renderCodes();$('codeInput').focus()}
-$('addCode').onclick=addCode;$('codeInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addCode()}});
-function msg(t,err=false){$('notice').textContent=t;$('notice').style.color=err?'#a93232':'#16744a'}
-function save(){let name=$('recipient').value.trim(),phone=$('phone').value.trim(),deliverer=$('deliverer').value.trim(),notes=$('notes').value.trim();
-if(!name){msg('نام گیرنده را وارد کنید.',true);return}if(!pendingCodes.length){msg('حداقل یک کد رهگیری اضافه کنید.',true);return}if(!hasInk){msg('امضای گیرنده ثبت نشده است.',true);return}
-let dup=pendingCodes.find(c=>records.some(r=>r.codes.includes(c)));if(dup&&!confirm('کد '+dup+' قبلاً در سوابق ثبت شده است. با این حال ثبت شود؟'))return;
-let rec={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,phone,deliverer,notes,codes:[...pendingCodes],date:new Date().toISOString(),signature:canvas.toDataURL('image/png')};
-records.unshift(rec);persist();localStorage.setItem(PREF,deliverer);pendingCodes=[];renderCodes();clearSig();['recipient','phone','notes'].forEach(id=>$(id).value='');msg('تحویل با موفقیت روی همین گوشی ذخیره شد.');renderResults()}
-$('save').onclick=save;
-function fmt(iso){try{return new Date(iso).toLocaleString('fa-IR')}catch{return iso}}
-function renderResults(){let q=$('search').value.trim().toLowerCase();let arr=records.filter(r=>!q||[r.name,r.phone,r.deliverer,...r.codes].join(' ').toLowerCase().includes(q));$('results').innerHTML='';if(!arr.length){$('results').innerHTML='<p class="small">موردی پیدا نشد.</p>';return}
-arr.forEach(r=>{let el=document.createElement('div');el.className='record';let title=document.createElement('div');title.innerHTML='<strong></strong>';title.firstChild.textContent=r.name;el.append(title);let meta=document.createElement('div');meta.className='meta';meta.textContent=`${fmt(r.date)} | موبایل: ${r.phone||'ثبت نشده'} | تحویل‌دهنده: ${r.deliverer||'ثبت نشده'}`;el.append(meta);let codes=document.createElement('div');codes.className='codes';r.codes.forEach(c=>{let x=document.createElement('span');x.className='code';x.textContent=c;codes.append(x)});el.append(codes);if(r.notes){let n=document.createElement('p');n.className='small';n.textContent='توضیحات: '+r.notes;el.append(n)}let img=document.createElement('img');img.src=r.signature;img.alt='امضای گیرنده';img.style='max-width:220px;width:100%;border:1px solid #dce5ea;border-radius:8px;margin-top:8px;background:white';el.append(img);let b=document.createElement('button');b.className='danger';b.textContent='حذف این سابقه';b.style.marginTop='8px';b.onclick=()=>{if(confirm('این سابقه حذف شود؟')){records=records.filter(x=>x.id!==r.id);persist();renderResults()}};el.append(b);$('results').append(el)})}
-$('search').addEventListener('input',renderResults);renderResults();
-function download(blob,name){let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
-$('backup').onclick=()=>download(new Blob([JSON.stringify({app:'TahvilYarQotur',version:1,exportedAt:new Date().toISOString(),records},null,2)],{type:'application/json'}),'tahvilyar-backup.json');
-$('restoreBtn').onclick=()=>$('restoreFile').click();
-$('restoreFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let data=JSON.parse(await f.text()),incoming=Array.isArray(data)?data:data.records;if(!Array.isArray(incoming))throw Error();let map=new Map(records.map(r=>[r.id,r]));incoming.forEach(r=>{if(r&&r.id&&Array.isArray(r.codes))map.set(r.id,r)});records=[...map.values()].sort((a,b)=>new Date(b.date)-new Date(a.date));persist();renderResults();msg('بازیابی انجام شد.')}catch{msg('فایل پشتیبان معتبر نیست.',true)}e.target.value=''};
-$('exportCsv').onclick=()=>{let rows=[['نام گیرنده','موبایل','کدهای رهگیری','تحویل‌دهنده','تاریخ','توضیحات'],...records.map(r=>[r.name,r.phone,r.codes.join(' | '),r.deliverer,fmt(r.date),r.notes])];let csv='\ufeff'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');download(new Blob([csv],{type:'text/csv;charset=utf-8'}),'tahvilyar-records.csv')};
-$('deleteAll').onclick=()=>{if(confirm('تمام سوابق این گوشی حذف شوند؟ قبل از این کار پشتیبان بگیرید.')){records=[];persist();renderResults();msg('همه سوابق این گوشی حذف شدند.',true)}};
-async function stopCamera(){scanning=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('video').srcObject=null;$('cameraWrap').style.display='none';$('stopScan').style.display='none';$('scanBtn').style.display='inline-block'}
-$('stopScan').onclick=stopCamera;
-$('scanBtn').onclick=async()=>{if(!('BarcodeDetector'in window)){msg('این مرورگر اسکن داخلی بارکد را پشتیبانی نمی‌کند؛ کد را دستی وارد کنید یا از نسخه APK مجهز به کتابخانه اسکن استفاده شود.',true);return}
-try{let formats=await BarcodeDetector.getSupportedFormats();let wanted=['code_128','code_39','ean_13','ean_8','qr_code','itf','upc_a','upc_e','data_matrix'];let use=wanted.filter(x=>formats.includes(x));detector=new BarcodeDetector({formats:use});stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('video').srcObject=stream;await $('video').play();$('cameraWrap').style.display='block';$('stopScan').style.display='inline-block';$('scanBtn').style.display='none';scanning=true;msg('دوربین فعال شد؛ بارکد را مقابل دوربین بگیرید.');scanLoop()}catch(e){await stopCamera();msg('دسترسی دوربین ممکن نشد. صفحه باید روی HTTPS باز شود و اجازه دوربین داده باشید.',true)}};
-async function scanLoop(){if(!scanning)return;try{let hits=await detector.detect($('video'));if(hits.length){let raw=hits[0].rawValue;if(raw&&!pendingCodes.includes(raw)){pendingCodes.push(raw);renderCodes();$('codeInput').value='';msg('کد اسکن و به فهرست تحویل اضافه شد: '+raw);navigator.vibrate?.(80)}await new Promise(r=>setTimeout(r,850))}}catch{}if(scanning)requestAnimationFrame(scanLoop)}
+(()=>{
+const $=id=>document.getElementById(id);let peer=null,conn=null,role='';
+function log(s){const el=$('log');el.textContent+='\n'+new Date().toLocaleTimeString('fa-IR')+' — '+s;el.scrollTop=el.scrollHeight}
+function status(s,kind=''){const el=$('status');el.textContent=s;el.className='status '+kind}
+function roomId(){const v=$('room').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(v.length<4)throw Error('کد اتاق باید دست‌کم ۴ حرف یا عدد انگلیسی باشد.');return 'tahvilyar-qotur-'+v}
+function connected(c){conn=c;c.on('open',()=>{status('اتصال برقرار شد؛ اکنون پیام آزمایشی بفرستید.','ok');$('message').disabled=false;$('send').disabled=false;log('اتصال داده برقرار شد.');});c.on('data',d=>{log('دریافت: '+String(d));});c.on('close',()=>{status('ارتباط قطع شد. برای اتصال دوباره تلاش کنید.','bad');$('message').disabled=true;$('send').disabled=true;log('ارتباط بسته شد.');});c.on('error',e=>{log('خطای ارتباط: '+(e.message||e));});}
+function cleanup(){try{if(conn)conn.close()}catch(e){}try{if(peer)peer.destroy()}catch(e){}peer=null;conn=null;role='';$('message').disabled=true;$('send').disabled=true;status('ارتباط بسته شد. برای شروع، نقش گوشی را انتخاب کنید.');log('آماده شروع دوباره.');}
+function start(which){cleanup();let id;try{id=roomId()}catch(e){status(e.message,'bad');return}if(!window.Peer){status('کتابخانه ارتباطی بارگذاری نشد. اینترنت یا دسترسی به سرویس کتابخانه را بررسی کنید.','bad');log('PeerJS از CDN بارگذاری نشد.');return}role=which;status('در حال اتصال به سرویس واسط…');log(which==='host'?'درخواست ایجاد اتاق: '+id:'درخواست پیوستن به اتاق: '+id);
+try{
+ if(which==='host'){
+  peer=new Peer(id,{host:'0.peerjs.com',port:443,path:'/',secure:true,debug:1});
+  peer.on('open',()=>{status('اتاق ساخته شد. اکنون در گوشی دوم «پیوستن» را بزنید.');log('اتاق آماده است؛ کد اتاق: '+$('room').value.trim().toUpperCase());});
+  peer.on('connection',c=>{if(conn){c.close();return}log('گوشی دوم درخواست اتصال داد.');connected(c);});
+ }else{
+  peer=new Peer(undefined,{host:'0.peerjs.com',port:443,path:'/',secure:true,debug:1});
+  peer.on('open',()=>{log('گوشی دوم شناسه گرفت؛ در حال پیوستن…');const c=peer.connect(id,{reliable:true});connected(c);});
+ }
+ peer.on('error',e=>{status('اتصال برقرار نشد: '+(e.type||e.message||'خطای شبکه')+'.','bad');log('خطای سرویس: '+(e.type||e.message||e));});
+ peer.on('disconnected',()=>{status('ارتباط با سرویس واسط قطع شد.','bad');log('ارتباط سیگنال‌دهی قطع شد.');});
+}catch(e){status('خطا در شروع ارتباط: '+e.message,'bad');log(e.message)}
+}
+$('host').onclick=()=>start('host');$('join').onclick=()=>start('join');$('close').onclick=cleanup;
+function send(){if(!conn||!conn.open)return;const m=$('message').value.trim();if(!m)return;conn.send(m);log('ارسال‌شده: '+m);$('message').value='';}
+$('send').onclick=send;$('message').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+if(window.Peer){status('آماده آزمایش. روی گوشی اول «ایجاد اتاق» و روی گوشی دوم «پیوستن» را بزنید.','ok');log('کتابخانه ارتباطی بارگذاری شد.');}else{status('در انتظار بارگذاری کتابخانه؛ اگر باقی ماند اینترنت یا دسترسی به unpkg.com را بررسی کنید.','bad');log('کتابخانه هنوز در دسترس نیست.');}
 })();
 </script></body></html>
