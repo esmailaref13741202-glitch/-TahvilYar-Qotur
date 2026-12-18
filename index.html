@@ -6,6 +6,8 @@
 <title>تحویل‌یار پست</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2563eb">
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 <style>
   :root { --primary:#2563eb; --success:#16a34a; --danger:#dc2626; --warning:#ea580c; --purple:#7c3aed; --bg:#f0f4f8; --card:#fff; --text:#1e293b; --muted:#64748b; --border:#e2e8f0; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -66,6 +68,7 @@
   #signaturePad { border:2px dashed #94a3b8; border-radius:12px; width:100%; height:160px; background:#fff; touch-action:none; }
   #signatureImagePreview { max-width:100%; border-radius:10px; margin-top:8px; border:1px solid var(--border); display:none; }
   .footer-credit { text-align:center; font-size:11px; color:var(--muted); padding:10px 0 20px; }
+  #syncStatus { text-align:center; font-size:12px; padding:6px; border-radius:8px; margin-bottom:8px; }
   .rural-item { background:#f8fafc; border:1px solid var(--border); padding:10px; border-radius:10px; margin:8px 0; font-size:14px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
   .rural-item .info { flex:1; }
   .rural-item .info .name { font-weight:bold; color:var(--primary); }
@@ -79,6 +82,8 @@
   <h1>📦 تحویل‌یار پست</h1>
   <p>مدیریت ساده گروه‌های پستی</p>
 </header>
+
+<div id="syncStatus" style="background:#fef3c7; color:#92400e;">⏳ در حال اتصال به فضای ابری...</div>
 
 <div class="summary-box">
   <div class="summary-row">
@@ -165,12 +170,9 @@
 <div class="card">
   <div class="row">
     <button onclick="askAdmin('export')">📤 خروجی CSV</button>
-    <button onclick="askAdmin('import')">📥 ورود از CSV</button>
-  </div>
-  <div class="row" style="margin-top:6px;">
-    <button class="gray" onclick="askAdmin('setDeliverer')">⚙️ تنظیم نام تحویل‌دهنده</button>
     <button class="red" onclick="askAdmin('clearAll')">🗑️ پاک کردن همه</button>
   </div>
+  <button class="gray" onclick="askAdmin('setDeliverer')" style="margin-top:6px;">⚙️ تنظیم نام تحویل‌دهنده</button>
 </div>
 
 <div id="signModal" class="modal hidden">
@@ -197,6 +199,17 @@
 <div class="footer-credit">سازنده و توسعه‌دهنده: اسماعیل عارف</div>
 
 <script>
+var firebaseConfig = {
+  apiKey: "AIzaSyCoyUsG_gJgTT0bTs_U4t_FApGttjzD5G0",
+  authDomain: "tahvilyar.firebaseapp.com",
+  projectId: "tahvilyar",
+  storageBucket: "tahvilyar.firebasestorage.app",
+  messagingSenderId: "118065500434",
+  appId: "1:118065500434:web:f7cd15ffb31608678d63cb"
+};
+var db = null;
+var onlineReady = false;
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function() {
     navigator.serviceWorker.register('./sw.js').catch(function(e){ console.log('SW:', e); });
@@ -239,6 +252,14 @@ var openGroups = {};
 var delivererName = '';
 var selectedSearchIds = {};
 
+function setSyncStatus(text, type) {
+  var el = document.getElementById('syncStatus');
+  el.textContent = text;
+  if (type === 'ok') { el.style.background = '#dcfce7'; el.style.color = '#166534'; }
+  else if (type === 'warn') { el.style.background = '#fef3c7'; el.style.color = '#92400e'; }
+  else if (type === 'err') { el.style.background = '#fee2e2'; el.style.color = '#991b1b'; }
+}
+
 function loadLocalData() {
   try {
     var c = localStorage.getItem('tahvilyarCategories');
@@ -274,12 +295,86 @@ function saveLocalData() {
 
 function saveAll() {
   saveLocalData();
+  if (onlineReady && db) {
+    db.collection('tahvilyar').doc('data').set({
+      categories: categories,
+      groups: groups,
+      customers: customers,
+      lastUpdated: Date.now()
+    }).catch(function(err){ console.error('save online error', err); });
+  }
 }
 
 function saveRural() {
   try {
     localStorage.setItem('tahvilyarRural', JSON.stringify(ruralDeliveries));
   } catch (e) { console.error('save rural error', e); }
+}
+
+function initFirebase() {
+  try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+
+    // فعال کردن حالت آفلاین (Persistence) تا بدون نت هم کار کنه
+    db.enablePersistence({ synchronizeTabs: true }).catch(function(err) {
+      console.log('Persistence error:', err);
+    });
+
+    // گوش دادن به تغییرات آنلاین
+    db.collection('tahvilyar').doc('data').onSnapshot(function(doc) {
+      onlineReady = true;
+      setSyncStatus('✅ متصل به فضای ابری', 'ok');
+      if (doc.exists) {
+        var data = doc.data();
+        categories = data.categories || DEFAULT_CATEGORIES;
+        groups = data.groups || [];
+        customers = data.customers || [];
+        saveLocalData();
+        renderAll();
+      } else {
+        if (groups.length > 0 || customers.length > 0) {
+          saveAll();
+        }
+      }
+    }, function(err) {
+      onlineReady = false;
+      setSyncStatus('⚠️ حالت آفلاین (اتصال قطع)', 'warn');
+      console.error('Snapshot error:', err);
+    });
+
+    // وقتی اینترنت وصل شد، خودکار سینک کن
+    window.addEventListener('online', function() {
+      setSyncStatus('🔄 در حال همگام‌سازی...', 'warn');
+      setTimeout(function() {
+        if (db) {
+          db.collection('tahvilyar').doc('data').get().then(function(doc) {
+            if (doc.exists) {
+              var data = doc.data();
+              categories = data.categories || DEFAULT_CATEGORIES;
+              groups = data.groups || [];
+              customers = data.customers || [];
+              saveLocalData();
+              renderAll();
+              setSyncStatus('✅ متصل به فضای ابری', 'ok');
+            }
+          }).catch(function(e) {
+            console.error('online sync error:', e);
+          });
+        }
+      }, 1000);
+    });
+
+    // وقتی اینترنت قطع شد، وضعیت رو آفلاین کن
+    window.addEventListener('offline', function() {
+      onlineReady = false;
+      setSyncStatus('⚠️ حالت آفلاین (اتصال قطع)', 'warn');
+    });
+
+  } catch (e) {
+    console.error('Firebase init error:', e);
+    setSyncStatus('⚠️ حالت آفلاین', 'warn');
+  }
 }
 
 function updateDelivererStatus() {
@@ -854,12 +949,6 @@ function askAdmin(action) {
     }
   } else if (action === 'export') {
     exportCSV();
-  } else if (action === 'import') {
-    var input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.csv';
-    input.onchange = importCSV;
-    input.click();
   } else if (action === 'setDeliverer') {
     var current = delivererName || '';
     var newName = prompt("نام تحویل‌دهنده این گوشی رو وارد کن:\n(مثلاً «اسماعیل عارف» یا «لیلا محمدلو»)", current);
@@ -884,114 +973,6 @@ function exportCSV() {
   link.href = URL.createObjectURL(blob);
   link.download = 'tahvilyar_' + new Date().toISOString().slice(0,10) + '.csv';
   link.click();
-}
-
-function importCSV(event) {
-  var file = event.target.files[0];
-  if (!file) return;
-  var reader = new FileReader();
-  reader.onload = function(e) {
-    var text = e.target.result;
-    var lines = text.split('\n').filter(function(l){ return l.trim().length > 0; });
-    if (lines.length < 2) { alert("فایل خالی یا نامعتبر است!"); return; }
-
-    var addedCustomers = 0;
-    var updatedCustomers = 0;
-    var addedGroups = 0;
-    var addedCategories = 0;
-
-    for (var i = 1; i < lines.length; i++) {
-      var line = lines[i].replace(/\r$/, '');
-      var cols = [];
-      var current = '';
-      var inQuotes = false;
-      for (var j = 0; j < line.length; j++) {
-        var ch = line[j];
-        if (ch === '"') { inQuotes = !inQuotes; }
-        else if (ch === ',' && !inQuotes) { cols.push(current.trim()); current = ''; }
-        else { current += ch; }
-      }
-      cols.push(current.trim());
-
-      if (cols.length < 3) continue;
-
-      var catName = cols[0] || 'نامشخص';
-      var dateLabel = cols[1] || getDateLabel(Date.now());
-      var name = cols[2] || '';
-      var status = cols[3] || 'مانده';
-      var deliverTime = cols[4] || '';
-      var deliverName = cols[5] || '';
-      var deliverPhone = cols[6] || '';
-      var deliveredBy = cols[7] || '';
-
-      if (!name) continue;
-
-      var catIdx = categories.findIndex(function(c){ return c.name === catName; });
-      if (catIdx === -1) {
-        categories.push({ name: catName, emoji: '📌' });
-        catIdx = categories.length - 1;
-        addedCategories++;
-      }
-
-      var group = groups.find(function(g){ return g.categoryIdx === catIdx && g.dateLabel === dateLabel; });
-      if (!group) {
-        var newGroupId = 'g' + Date.now() + Math.floor(Math.random()*1000);
-        group = {
-          id: newGroupId,
-          categoryIdx: catIdx,
-          timestamp: Date.now(),
-          dateLabel: dateLabel,
-          sentToRubika: true,
-          copied: true
-        };
-        groups.unshift(group);
-        addedGroups++;
-      }
-
-      var existing = customers.find(function(c){ return c.groupId === group.id && c.name === name; });
-
-      if (existing) {
-        if (status === 'تحویل شده' && !existing.delivered) {
-          existing.delivered = true;
-          existing.deliverTime = deliverTime || existing.deliverTime;
-          existing.deliverTimestamp = deliverTime ? Date.now() : existing.deliverTimestamp;
-          existing.deliverName = deliverName || existing.deliverName;
-          existing.deliverPhone = deliverPhone || existing.deliverPhone;
-          existing.deliveredBy = deliveredBy || existing.deliveredBy;
-          updatedCustomers++;
-        } else if (status === 'تحویل شده' && existing.delivered) {
-          if (!existing.deliveredBy && deliveredBy) {
-            existing.deliveredBy = deliveredBy;
-            updatedCustomers++;
-          }
-        }
-      } else {
-        customers.push({
-          id: 'c' + Date.now() + Math.floor(Math.random()*10000) + i,
-          groupId: group.id,
-          name: name,
-          delivered: status === 'تحویل شده',
-          deliverTime: deliverTime,
-          deliverTimestamp: deliverTime ? Date.now() : null,
-          signature: '',
-          deliverName: deliverName,
-          deliverPhone: deliverPhone,
-          deliveredBy: deliveredBy
-        });
-        addedCustomers++;
-      }
-    }
-
-    saveAll();
-    renderAll();
-    alert("✅ همگام‌سازی انجام شد!\n"
-      + "• مشتری جدید: " + addedCustomers + "\n"
-      + "• مشتری به‌روز شده: " + updatedCustomers + "\n"
-      + "• گروه جدید: " + addedGroups + "\n"
-      + "• دسته جدید: " + addedCategories);
-  };
-  reader.readAsText(file, 'UTF-8');
-  event.target.value = '';
 }
 
 var canvas = document.getElementById('signaturePad');
@@ -1051,6 +1032,7 @@ function loadSignatureImage(event) {
 loadLocalData();
 initCategorySelect();
 renderAll();
+initFirebase();
 </script>
 </body>
 </html>
