@@ -8,7 +8,7 @@
 @media(max-width:420px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}.btn{padding:11px 9px;font-size:12px}}
 </style></head>
 <body>
-<header><h1>تحویل‌یار قطور</h1><p>نسخه آفلاین حرفه‌ای · ثبت مرسوله، اسکن بارکد و امضای گیرنده</p></header>
+<header><h1>تحویل‌یار قطور</h1><p>نسخه وب تحویل‌یار · ثبت مرسوله، اسکن بارکد و امضای گیرنده</p></header>
 <div class="wrap">
 <div class="notice">اطلاعات فقط روی همین گوشی ذخیره می‌شود. برای انتقال هفتگی یا ماهانه، از بخش «پشتیبان و همگام‌سازی» خروجی بگیر و روی گوشی همکار وارد کن. این برنامه رسید رسمی شرکت پست نیست.</div>
 <div class="stats"><div class="stat"><b id="countAll">۰</b><span>تحویل ثبت‌شده</span></div><div class="stat"><b id="countCodes">۰</b><span>مرسوله</span></div><div class="stat"><b id="countMonth">۰</b><span>این ماه</span></div></div>
@@ -48,31 +48,40 @@ $('addCode').onclick=()=>addCode($('tracking').value);$('tracking').addEventList
 const canvas=$('signature'),ctx=canvas.getContext('2d');function resizeCanvas(){const ratio=Math.max(devicePixelRatio||1,1),rect=canvas.getBoundingClientRect();const old=hasInk?canvas.toDataURL():null;canvas.width=Math.round(rect.width*ratio);canvas.height=Math.round(rect.height*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);ctx.lineWidth=2.5;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#102a43';if(old){const im=new Image();im.onload=()=>ctx.drawImage(im,0,0,rect.width,rect.height);im.src=old;}}
 function point(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
 canvas.addEventListener('pointerdown',e=>{e.preventDefault();drawing=true;hasInk=true;canvas.setPointerCapture(e.pointerId);const p=point(e);ctx.beginPath();ctx.moveTo(p.x,p.y)});canvas.addEventListener('pointermove',e=>{if(!drawing)return;e.preventDefault();const p=point(e);ctx.lineTo(p.x,p.y);ctx.stroke()});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>canvas.addEventListener(ev,()=>drawing=false));$('clearSign').onclick=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);hasInk=false};
-let scanBusy=false, torchOn=false, track=null;
-async function stopScan(){scanLoop=false;scanBusy=false;torchOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}track=null;$('scanner').srcObject=null;$('scannerBox').classList.add('hidden');$('openScanner').disabled=false;$('stopScanner').disabled=true;$('torchBtn').disabled=true;$('focusBtn').disabled=true;$('torchBtn').textContent='🔦 چراغ خاموش';}
+let torchOn=false, track=null, codeReader=null, controls=null;
+async function stopScan(){
+ scanLoop=false;torchOn=false;
+ try{if(controls)controls.stop();}catch(e){} controls=null;
+ try{if(codeReader)codeReader.reset();}catch(e){} codeReader=null;
+ if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+ track=null;$('scanner').srcObject=null;$('scannerBox').classList.add('hidden');$('openScanner').disabled=false;$('stopScanner').disabled=true;$('torchBtn').disabled=true;$('focusBtn').disabled=true;$('torchBtn').textContent='🔦 چراغ خاموش';
+}
 $('stopScanner').onclick=stopScan;
 $('torchBtn').onclick=async()=>{if(!track)return;try{torchOn=!torchOn;await track.applyConstraints({advanced:[{torch:torchOn}]});$('torchBtn').textContent=torchOn?'🔦 چراغ روشن':'🔦 چراغ خاموش';}catch(e){torchOn=false;status('چراغ این دوربین از داخل مرورگر قابل کنترل نیست.');}};
 $('focusBtn').onclick=async()=>{if(!track)return;try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]});status('درخواست فوکوس پیوسته ارسال شد.');}catch(e){status('این گوشی کنترل فوکوس از مرورگر را پشتیبانی نمی‌کند؛ فوکوس خودکار دوربین فعال می‌ماند.');}};
 $('openScanner').onclick=async()=>{
- if(!('BarcodeDetector'in window)){alert('این مرورگر اسکنر داخلی بارکد را پشتیبانی نمی‌کند. با Chrome به‌روز امتحان کن؛ اگر باز هم پشتیبانی نشد باید نسخه APK با موتور اسکن مستقل بسازیم.');return;}
+ if(!window.ZXing||!ZXing.BrowserMultiFormatReader){alert('موتور اسکن ZXing بارگذاری نشده است. یک‌بار با اینترنت و فیلترشکن صفحه را باز کن.');return;}
  try{
-  const available=await BarcodeDetector.getSupportedFormats();
-  const wanted=['code_128','code_39','code_93','codabar','ean_13','ean_8','itf','upc_a','upc_e','qr_code','data_matrix','pdf417'];
-  const formats=wanted.filter(f=>available.includes(f));
-  if(!formats.length)throw new Error('هیچ قالب بارکد قابل پشتیبانی پیدا نشد.');
-  detector=new BarcodeDetector({formats});
-  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}},audio:false});
-  track=stream.getVideoTracks()[0];
-  try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]});}catch(e){}
-  $('scanner').srcObject=stream;$('scannerBox').classList.remove('hidden');$('openScanner').disabled=true;$('stopScanner').disabled=false;$('torchBtn').disabled=false;$('focusBtn').disabled=false;
-  $('formatStatus').textContent='قالب‌های فعال در این گوشی: '+formats.join('، ');
-  await $('scanner').play();scanLoop=true;status('آماده اسکن؛ بارکد را نزدیک دوربین و صاف نگه دار.');scanFrame();
- }catch(e){await stopScan();alert('راه‌اندازی اسکنر ممکن نشد: '+(e.message||e)+'. مجوز دوربین را بررسی کن و برنامه را در Chrome به‌روز و در بستر امن باز کن.');}
+  $('scannerBox').classList.remove('hidden');$('openScanner').disabled=true;$('stopScanner').disabled=false;
+  $('torchBtn').disabled=false;$('focusBtn').disabled=false;
+  status('در حال راه‌اندازی دوربین و موتور اسکن…');
+  const hints=new Map();
+  if(ZXing.DecodeHintType && ZXing.BarcodeFormat){
+   hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.CODE_128,ZXing.BarcodeFormat.CODE_39,ZXing.BarcodeFormat.CODE_93,ZXing.BarcodeFormat.CODABAR,ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.ITF,ZXing.BarcodeFormat.QR_CODE,ZXing.BarcodeFormat.DATA_MATRIX,ZXing.BarcodeFormat.PDF_417]);
+   hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
+  }
+  codeReader=new ZXing.BrowserMultiFormatReader(hints,250);
+  controls=await codeReader.decodeFromConstraints({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}},$('scanner'),(result,err)=>{
+   if(result){const value=(result.getText?result.getText():result.text||'').trim(),now=Date.now();if(value&&(value!==lastCode||now-lastAt>2200)){lastCode=value;lastAt=now;addCode(value);status('تمت قراءة الباركود بنجاح؛ ضع الباركود التالي أمام الكاميرا.');if(navigator.vibrate)navigator.vibrate([45,35,45]);}}
+  });
+  scanLoop=true;
+  stream=$('scanner').srcObject;
+  track=stream&&stream.getVideoTracks?stream.getVideoTracks()[0]:null;
+  if(track){try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]});}catch(e){}}
+  $('formatStatus').textContent='موتور ZXing فعال: Code 128، Code 39، EAN، ITF، QR و Data Matrix (بسته به کیفیت و نوع بارکد).';
+  status('دوربین فعال است؛ بارکد خطی پایین برچسب را صاف، نزدیک و در مرکز تصویر بگیر.');
+ }catch(e){await stopScan();alert('راه‌اندازی اسکنر ممکن نشد: '+(e.message||e)+'. مجوز دوربین و HTTPS را بررسی کن.');}
 };
-async function scanFrame(){
- if(!scanLoop||scanBusy)return;scanBusy=true;
- try{const video=$('scanner');if(video.readyState>=2){const codes=await detector.detect(video);if(codes.length){const hit=codes.sort((a,b)=>(b.rawValue||'').length-(a.rawValue||'').length)[0];const value=(hit.rawValue||'').trim(),now=Date.now();if(value&&(value!==lastCode||now-lastAt>2200)){lastCode=value;lastAt=now;addCode(value);status('شناسایی شد ('+(hit.format||'بارکد')+')؛ بارکد بعدی را مقابل دوربین بگیر.');if(navigator.vibrate)navigator.vibrate([45,35,45]);}}}}catch(e){}scanBusy=false;if(scanLoop)setTimeout(scanFrame,100);
-}
 $('saveRecord').onclick=async()=>{const customer=$('customer').value.trim(),phone=$('phone').value.trim(),notes=$('notes').value.trim();if(!customer){alert('نام گیرنده را وارد کن.');return;}if(!pendingCodes.length){alert('حداقل یک کد رهگیری اضافه کن.');return;}if(!hasInk&&!confirm('امضا ثبت نشده است. با این حال تحویل را ذخیره می‌کنی؟'))return;const item={id:uuid(),customer,phone,notes,codes:[...pendingCodes],signature:hasInk?canvas.toDataURL('image/png'):null,createdAt:Date.now(),updatedAt:Date.now(),device:'phone'};try{await put(item);pendingCodes=[];showCodes();$('customer').value='';$('phone').value='';$('notes').value='';$('clearSign').click();await refresh();alert('تحویل با موفقیت روی همین گوشی ذخیره شد.');}catch(e){alert('ذخیره انجام نشد: '+e.message)}};
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function refresh(){const items=await all();$('countAll').textContent=fa(items.length);$('countCodes').textContent=fa(items.reduce((n,x)=>n+(x.codes||[]).length,0));const now=new Date();$('countMonth').textContent=fa(items.filter(x=>{const d=new Date(x.createdAt);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()}).length);renderRecords(items);}
