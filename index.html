@@ -1,56 +1,41 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#12345a"><title>آزمایش اتصال تحویل‌یار قطور</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#12345a">
+<title>تحویل‌یار قطور | آزمایش انتقال مرسوله</title>
 <style>
-:root{font-family:Tahoma,Arial,sans-serif;color:#14263d;background:#f2f5f9}*{box-sizing:border-box}body{margin:0;padding:16px}.wrap{max-width:560px;margin:auto}.head{background:#12345a;color:white;padding:20px;border-radius:18px;margin-bottom:14px}.head h1{font-size:21px;margin:0 0 8px}.head p{font-size:13px;line-height:1.9;margin:0;color:#dbe8f6}.card{background:white;border:1px solid #e0e7ef;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 4px 16px #16365a0a}.label{font-size:13px;font-weight:bold;display:block;margin:10px 0 7px}input,textarea,button{font:inherit;width:100%;border-radius:11px;padding:13px;border:1px solid #cbd5e1;font-size:15px}input{text-align:center;letter-spacing:2px}button{border:0;background:#1769aa;color:white;font-weight:bold;margin-top:9px;cursor:pointer}button.secondary{background:#e8eff7;color:#12345a}button:disabled{opacity:.5}.roles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.status{padding:12px;border-radius:11px;background:#eef3f8;font-size:13px;line-height:1.8}.status.ok{background:#e7f7ed;color:#176238}.status.bad{background:#fff0ee;color:#9b2c20}.log{height:180px;overflow:auto;background:#101d2b;color:#e8f1fb;padding:12px;border-radius:11px;font-size:12px;line-height:1.9;white-space:pre-wrap}.small{font-size:12px;line-height:1.9;color:#586b80}.msgrow{display:flex;gap:8px}.msgrow input{flex:1;min-width:0;text-align:right;letter-spacing:0}.msgrow button{width:100px;margin:0}.pill{display:inline-block;background:#dceaf8;color:#12345a;border-radius:30px;padding:4px 9px;font-size:11px;margin-top:8px}
-</style>
-</head>
+:root{font-family:Tahoma,Arial,sans-serif;color:#14263d;background:#f2f5f9}*{box-sizing:border-box}body{margin:0;padding:14px}.wrap{max-width:620px;margin:auto}.head{background:#12345a;color:white;padding:19px;border-radius:17px}.head h1{font-size:20px;margin:0 0 7px}.head p{font-size:12px;line-height:1.9;margin:0;color:#dbe8f6}.card{background:white;border:1px solid #e0e7ef;border-radius:15px;padding:14px;margin:12px 0;box-shadow:0 4px 16px #16365a0a}.label{display:block;font-size:13px;font-weight:bold;margin:10px 0 6px}input,button{font:inherit;width:100%;border-radius:10px;padding:12px;border:1px solid #cbd5e1;font-size:14px}input{background:#fff}button{border:0;background:#1769aa;color:#fff;font-weight:bold;margin-top:8px}button.alt{background:#e8eff7;color:#12345a}button:disabled{opacity:.5}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.status{padding:11px;border-radius:10px;background:#eef3f8;font-size:13px;line-height:1.9}.status.ok{background:#e7f7ed;color:#176238}.status.bad{background:#fff0ee;color:#9b2c20}.small{font-size:11px;line-height:1.9;color:#64748b}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1;min-width:0}.parcel{border:1px solid #dce5ef;border-radius:11px;padding:11px;margin-top:9px}.parcel b{font-size:14px}.tag{display:inline-block;padding:3px 8px;border-radius:20px;background:#e8eff7;font-size:11px;margin-top:6px}.tag.done{background:#e4f6e9;color:#176238}.log{height:115px;overflow:auto;background:#101d2b;color:#e8f1fb;padding:10px;border-radius:10px;font-size:11px;line-height:1.8;white-space:pre-wrap}.pill{display:inline-block;background:#dceaf8;color:#12345a;border-radius:30px;padding:4px 9px;font-size:10px;margin-top:8px}
+</style></head>
 <body><main class="wrap">
-<header class="head"><h1>تحویل‌یار قطور | آزمایش اتصال دو گوشی</h1><p>آزمایش ردوبدل‌کردن پیام بین گوشی ایرانسل و همراه اول. این ابزار فقط برای تست ارتباط است و سوابق واقعی پستی را ذخیره نمی‌کند.</p><span class="pill">نسخه آزمایشی — بدون ورود اطلاعات مشتری</span></header>
-<section class="card">
-<div id="status" class="status">در حال آماده‌سازی سرویس ارتباطی…</div>
-<label class="label" for="room">کد مشترک اتاق (روی هر دو گوشی دقیقاً یکسان)</label>
-<input id="room" maxlength="20" value="QOTUR123" autocapitalize="characters" autocomplete="off">
-<p class="small">برای آزمایش اول همین کد را روی هر دو گوشی نگه دارید. اگر بعداً خواستید کد دیگری انتخاب کنید، فقط حروف انگلیسی و عدد وارد کنید.</p>
-<div class="roles"><button id="host">گوشی اول: ایجاد اتاق</button><button id="join" class="secondary">گوشی دوم: پیوستن</button></div>
-<button id="close" class="secondary">قطع اتصال / شروع دوباره</button>
-</section>
-<section class="card">
-<label class="label">ارسال پیام آزمایشی</label>
-<div class="msgrow"><input id="message" placeholder="مثلاً سلام از گوشی اسماعیل" disabled><button id="send" disabled>ارسال</button></div>
-<p class="small">بعد از نمایش وضعیت «متصل»، از هر دو گوشی یک پیام بفرستید. پیام‌ها فقط در همین صفحه نمایش داده می‌شوند.</p>
-</section>
-<section class="card"><b>گزارش اتصال</b><div id="log" class="log" style="margin-top:10px">برنامه آماده است. روی گوشی اول «ایجاد اتاق» و روی گوشی دوم «پیوستن» را بزنید.</div></section>
-<section class="card"><b>نکته مهم</b><p class="small">این آزمایش برای برقراری ارتباط از طریق سرویس سیگنال‌دهی PeerJS و ارتباط داده WebRTC طراحی شده است. در دسترس بودن سرویس و عبور ارتباط از محدودیت‌های اپراتورها تضمین‌شده نیست. اگر متصل نشد، نتیجه به معنی خراب‌بودن گوشی‌ها نیست؛ ممکن است سرویس واسط یا مسیر شبکه مسدود باشد. برای استفاده واقعی باید سرور قابل اتکا و در صورت نیاز TURN اختصاصی راه‌اندازی شود.</p></section>
+<header class="head"><h1>تحویل‌یار قطور | آزمایش انتقال اطلاعات</h1><p>این نسخه آزمایشی، رکوردهای ساختگی مرسوله و تغییر وضعیت را بین دو گوشی منتقل می‌کند. اطلاعات فقط روی همین دو دستگاه ذخیره می‌شود؛ هنوز سرور پشتیبان دائمی ندارد.</p><span class="pill">فقط اطلاعات آزمایشی وارد کنید</span></header>
+<section class="card"><div id="status" class="status">در حال آماده‌سازی سرویس ارتباطی…</div><label class="label">کد اتاق مشترک</label><input id="room" value="QOTUR123" maxlength="20" autocomplete="off"><div class="grid"><button id="host">گوشی اول: ایجاد اتاق</button><button id="join" class="alt">گوشی دوم: پیوستن</button></div><button id="close" class="alt">قطع اتصال</button><p class="small">برای این آزمایش همان روشی را به‌کار ببرید که در تست پیام موفق بود: یک گوشی اتاق را ایجاد کند و گوشی دیگر به همان کد بپیوندد.</p></section>
+<section class="card"><b>ثبت مرسوله آزمایشی</b><label class="label">کد رهگیری ساختگی</label><input id="tracking" placeholder="مثلاً TEST-1001" autocomplete="off"><label class="label">نام گیرنده آزمایشی</label><input id="recipient" placeholder="مثلاً مشتری آزمایشی"><button id="add">ثبت و ارسال به گوشی دیگر</button><p class="small">برای جلوگیری از ورود اطلاعات شخصی، از کد و نام ساختگی استفاده کنید.</p></section>
+<section class="card"><b>سوابق مشترک روی این گوشی</b><div id="records"><p class="small">هنوز رکوردی ثبت نشده است.</p></div><button id="refresh" class="alt">ارسال دوباره سوابق به گوشی دیگر</button><button id="clear" class="alt">پاک‌کردن سوابق آزمایشی این گوشی</button></section>
+<section class="card"><b>گزارش انتقال</b><div id="log" class="log">ابتدا گوشی اول اتاق را ایجاد کند و گوشی دوم به آن بپیوندد.</div></section>
+<section class="card"><b>محدودیت این مرحله</b><p class="small">این نسخه برای اثبات انتقال رکورد و تغییر وضعیت در ارتباط زنده ساخته شده است. داده‌ها در حافظه مرورگر هر گوشی می‌مانند و با حذف داده‌های مرورگر ممکن است پاک شوند. همگام‌سازی خودکار پس از قطع و وصل اینترنت، بازیابی گوشی گم‌شده، امنیت حساب‌ها و سرور دائمی هنوز پیاده‌سازی نشده‌اند. برای استفاده واقعی، این ابزار را جایگزین سامانه یا رسید رسمی شرکت پست نکنید.</p></section>
 </main>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 (()=>{
-const $=id=>document.getElementById(id);let peer=null,conn=null,role='';
-function log(s){const el=$('log');el.textContent+='\n'+new Date().toLocaleTimeString('fa-IR')+' — '+s;el.scrollTop=el.scrollHeight}
-function status(s,kind=''){const el=$('status');el.textContent=s;el.className='status '+kind}
-function roomId(){const v=$('room').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(v.length<4)throw Error('کد اتاق باید دست‌کم ۴ حرف یا عدد انگلیسی باشد.');return 'tahvilyar-qotur-'+v}
-function connected(c){conn=c;c.on('open',()=>{status('اتصال برقرار شد؛ اکنون پیام آزمایشی بفرستید.','ok');$('message').disabled=false;$('send').disabled=false;log('اتصال داده برقرار شد.');});c.on('data',d=>{log('دریافت: '+String(d));});c.on('close',()=>{status('ارتباط قطع شد. برای اتصال دوباره تلاش کنید.','bad');$('message').disabled=true;$('send').disabled=true;log('ارتباط بسته شد.');});c.on('error',e=>{log('خطای ارتباط: '+(e.message||e));});}
-function cleanup(){try{if(conn)conn.close()}catch(e){}try{if(peer)peer.destroy()}catch(e){}peer=null;conn=null;role='';$('message').disabled=true;$('send').disabled=true;status('ارتباط بسته شد. برای شروع، نقش گوشی را انتخاب کنید.');log('آماده شروع دوباره.');}
-function start(which){cleanup();let id;try{id=roomId()}catch(e){status(e.message,'bad');return}if(!window.Peer){status('کتابخانه ارتباطی بارگذاری نشد. اینترنت یا دسترسی به سرویس کتابخانه را بررسی کنید.','bad');log('PeerJS از CDN بارگذاری نشد.');return}role=which;status('در حال اتصال به سرویس واسط…');log(which==='host'?'درخواست ایجاد اتاق: '+id:'درخواست پیوستن به اتاق: '+id);
-try{
- if(which==='host'){
-  peer=new Peer(id,{host:'0.peerjs.com',port:443,path:'/',secure:true,debug:1});
-  peer.on('open',()=>{status('اتاق ساخته شد. اکنون در گوشی دوم «پیوستن» را بزنید.');log('اتاق آماده است؛ کد اتاق: '+$('room').value.trim().toUpperCase());});
-  peer.on('connection',c=>{if(conn){c.close();return}log('گوشی دوم درخواست اتصال داد.');connected(c);});
- }else{
-  peer=new Peer(undefined,{host:'0.peerjs.com',port:443,path:'/',secure:true,debug:1});
-  peer.on('open',()=>{log('گوشی دوم شناسه گرفت؛ در حال پیوستن…');const c=peer.connect(id,{reliable:true});connected(c);});
- }
- peer.on('error',e=>{status('اتصال برقرار نشد: '+(e.type||e.message||'خطای شبکه')+'.','bad');log('خطای سرویس: '+(e.type||e.message||e));});
- peer.on('disconnected',()=>{status('ارتباط با سرویس واسط قطع شد.','bad');log('ارتباط سیگنال‌دهی قطع شد.');});
-}catch(e){status('خطا در شروع ارتباط: '+e.message,'bad');log(e.message)}
-}
+const $=id=>document.getElementById(id);let peer=null,conn=null,role='';const KEY='tahvilyar_sync_test_events_v1';
+let events=[];try{events=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){events=[]}
+const device=(localStorage.getItem('tahvilyar_device_id')||('dev-'+Math.random().toString(36).slice(2,10)));localStorage.setItem('tahvilyar_device_id',device);
+function log(s){let el=$('log');el.textContent+='\n'+new Date().toLocaleTimeString('fa-IR')+' — '+s;el.scrollTop=el.scrollHeight}
+function status(s,k=''){let el=$('status');el.textContent=s;el.className='status '+k}
+function save(){localStorage.setItem(KEY,JSON.stringify(events));render()}
+function render(){let el=$('records');if(!events.length){el.innerHTML='<p class="small">هنوز رکوردی ثبت نشده است.</p>';return}let latest=new Map();for(const e of events){let old=latest.get(e.tracking);if(!old||e.createdAt>old.createdAt)latest.set(e.tracking,e)}el.innerHTML='';[...latest.values()].sort((a,b)=>b.createdAt-a.createdAt).forEach(e=>{let d=document.createElement('div');d.className='parcel';let b=document.createElement('b');b.textContent=e.tracking;let p=document.createElement('div');p.textContent='گیرنده: '+e.recipient;let tag=document.createElement('span');tag.className='tag '+(e.state==='تحویل شد'?'done':'');tag.textContent=e.state;let btn=document.createElement('button');btn.className='alt';btn.textContent=e.state==='تحویل شد'?'ثبت مجدد به‌عنوان در انتظار':'تغییر وضعیت به تحویل شد';btn.onclick=()=>addEvent({tracking:e.tracking,recipient:e.recipient,state:e.state==='تحویل شد'?'در انتظار':'تحویل شد'});d.append(b,p,tag,btn);el.append(d)})}
+function mergeEvent(e){if(!e||!e.id||!e.tracking)return false;if(events.some(x=>x.id===e.id))return false;events.push(e);save();return true}
+function send(obj){if(conn&&conn.open){try{conn.send(obj);return true}catch(e){log('خطا در ارسال: '+e.message)}}return false}
+function addEvent(data){let e={...data,id:device+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),device,createdAt:Date.now()};mergeEvent(e);if(send({type:'event',event:e}))log('رکورد به گوشی مقابل ارسال شد: '+e.tracking);else log('رکورد فقط روی همین گوشی ذخیره شد؛ اتصال فعال نیست.');}
+function sendSnapshot(){send({type:'snapshot',events});log('درخواست/ارسال همگام‌سازی سوابق محلی ('+events.length+' رویداد).')}
+function onData(data){if(typeof data==='string'){log('پیام متنی دریافت شد: '+data);return}if(!data||typeof data!=='object')return;if(data.type==='event'){let added=mergeEvent(data.event);log(added?'مرسوله جدید دریافت شد: '+data.event.tracking:'رویداد تکراری بود؛ نادیده گرفته شد.');if(added)send({type:'ack',id:data.event.id})}else if(data.type==='snapshot'){let n=0;(data.events||[]).forEach(e=>{if(mergeEvent(e))n++});log('همگام‌سازی دریافت شد؛ '+n+' رویداد جدید اضافه شد.');}else if(data.type==='ack'){log('دریافت رویداد در گوشی مقابل تأیید شد.')} }
+function setConn(c){conn=c;c.on('open',()=>{status('دو گوشی متصل‌اند؛ اکنون رکورد آزمایشی ارسال کنید.','ok');log('کانال داده باز شد.');sendSnapshot()});c.on('data',onData);c.on('close',()=>{status('ارتباط قطع شد؛ سوابق این گوشی محلی باقی مانده‌اند.','bad');log('کانال داده بسته شد.')});c.on('error',e=>log('خطای کانال: '+(e.message||e)))}
+function roomId(){let v=$('room').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(v.length<4)throw Error('کد اتاق حداقل ۴ حرف یا عدد انگلیسی باشد.');return 'tahvilyar-qotur-'+v}
+function cleanup(){try{if(conn)conn.close()}catch(e){}try{if(peer)peer.destroy()}catch(e){}peer=null;conn=null;role='';status('ارتباط بسته شد. برای اتصال دوباره نقش گوشی را انتخاب کنید.');log('اتصال بسته شد.')}
+function start(which){cleanup();let id;try{id=roomId()}catch(e){status(e.message,'bad');return}if(!window.Peer){status('کتابخانه ارتباطی بارگذاری نشد؛ دسترسی اینترنت به unpkg.com را بررسی کنید.','bad');return}role=which;status('در حال اتصال به سرویس ارتباطی…');log(which==='host'?'ایجاد اتاق: '+id:'پیوستن به اتاق: '+id);try{if(which==='host'){peer=new Peer(id,{host:'0.peerjs.com',port:443,path:'/',secure:true,debug:1});peer.on('open',()=>{status('اتاق ساخته شد؛ گوشی دوم اکنون پیوستن را بزند.');log('اتاق آماده است.')});peer.on('connection',c=>{if(conn){c.close();return}setConn(c)})}else{peer=new Peer(undefined,{host:'0.peerjs.com',port:443,path:'/',secure:true,debug:1});peer.on('open',()=>{log('شناسه دستگاه دوم آماده شد؛ در حال اتصال…');setConn(peer.connect(id,{reliable:true}))})}peer.on('error',e=>{status('خطای اتصال: '+(e.type||e.message||'شبکه'),'bad');log('خطای سرویس: '+(e.type||e.message||e))});peer.on('disconnected',()=>log('اتصال به سرویس سیگنال‌دهی قطع شد.'))}catch(e){status('خطا: '+e.message,'bad')}}
 $('host').onclick=()=>start('host');$('join').onclick=()=>start('join');$('close').onclick=cleanup;
-function send(){if(!conn||!conn.open)return;const m=$('message').value.trim();if(!m)return;conn.send(m);log('ارسال‌شده: '+m);$('message').value='';}
-$('send').onclick=send;$('message').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
-if(window.Peer){status('آماده آزمایش. روی گوشی اول «ایجاد اتاق» و روی گوشی دوم «پیوستن» را بزنید.','ok');log('کتابخانه ارتباطی بارگذاری شد.');}else{status('در انتظار بارگذاری کتابخانه؛ اگر باقی ماند اینترنت یا دسترسی به unpkg.com را بررسی کنید.','bad');log('کتابخانه هنوز در دسترس نیست.');}
+$('add').onclick=()=>{let t=$('tracking').value.trim().toUpperCase(),r=$('recipient').value.trim();if(!t||!r){alert('کد رهگیری و نام آزمایشی را وارد کنید.');return}if(events.some(e=>e.tracking===t)){alert('این کد قبلاً در سوابق این گوشی وجود دارد.');return}addEvent({tracking:t,recipient:r,state:'در انتظار'});$('tracking').value='';$('recipient').value=''};
+$('refresh').onclick=sendSnapshot;$('clear').onclick=()=>{if(confirm('فقط سوابق آزمایشی ذخیره‌شده روی همین گوشی پاک شود؟')){events=[];save();log('سوابق محلی این گوشی پاک شد؛ روی گوشی دیگر پاک نمی‌شود.')}};
+render();if(window.Peer){status('آماده اتصال. یک گوشی اتاق بسازد و گوشی دیگر بپیوندد.','ok');log('کتابخانه ارتباطی آماده است.')}else{status('در انتظار کتابخانه ارتباطی…','bad');log('اگر کتابخانه بارگذاری نشد، اینترنت یا دسترسی به unpkg.com را بررسی کنید.')}
 })();
 </script></body></html>
