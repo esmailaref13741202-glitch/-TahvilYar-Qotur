@@ -1,104 +1,1038 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#102a43"><meta name="application-name" content="تحویل‌یار قطور"><title>تحویل‌یار قطور | نسخه مدیرمحور</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>تحویل‌یار پست</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 <style>
-:root{--bg:#f3f6fa;--card:#fff;--ink:#172b4d;--muted:#62748a;--line:#dce4ee;--blue:#1769aa;--navy:#102a43;--green:#16845b;--red:#c43d3d;--gold:#a86b00}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,"Vazirmatn",sans-serif;font-size:14px}header{background:linear-gradient(135deg,#102a43,#1769aa);color:#fff;padding:18px 16px 16px;position:sticky;top:0;z-index:5;box-shadow:0 3px 14px #102a4328}header h1{font-size:20px;margin:0 0 6px}header p{margin:0;color:#d9e8f5;font-size:12px}.wrap{max-width:760px;margin:auto;padding:14px}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:0 0 13px}.tab{border:1px solid var(--line);border-radius:11px;background:#fff;padding:11px 5px;color:var(--ink);font-weight:bold}.tab.active{background:var(--blue);color:white;border-color:var(--blue)}.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:12px;box-shadow:0 3px 12px #16324f08}.card h2{font-size:16px;margin:0 0 12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{margin-bottom:10px}.field.full{grid-column:1/-1}label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}input,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff;color:var(--ink);font:inherit;outline:none}input:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px #1769aa18}textarea{min-height:65px;resize:vertical}.btn{border:0;border-radius:11px;padding:12px 14px;background:var(--blue);color:#fff;font:inherit;font-weight:bold;cursor:pointer}.btn:disabled{opacity:.5}.btn.secondary{background:#e8f0f8;color:#17466d}.btn.green{background:var(--green)}.btn.red{background:#fff0f0;color:var(--red);border:1px solid #f0cccc}.btn.dark{background:var(--navy)}.btnrow{display:flex;gap:8px;flex-wrap:wrap}.btnrow .btn{flex:1}.hint{font-size:11px;color:var(--muted);line-height:1.8}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#f2f7fc;border-radius:11px;padding:11px;text-align:center}.stat b{display:block;font-size:20px;color:var(--blue)}.stat span{font-size:11px;color:var(--muted)}.codechips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{background:#edf4fa;border:1px solid #d5e4f2;border-radius:8px;padding:7px 9px;font-size:12px;direction:ltr}.chip button{border:0;background:none;color:var(--red);font-weight:bold;margin-right:5px}.signature{border:2px dashed #b7c8d9;border-radius:12px;background:#fbfdff;touch-action:none;width:100%;height:150px;display:block}.record{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:9px}.recordtop{display:flex;justify-content:space-between;gap:8px;align-items:start}.record strong{font-size:14px}.record small{color:var(--muted);line-height:1.8}.pill{background:#e8f5ee;color:#176344;border-radius:30px;padding:4px 8px;font-size:10px;white-space:nowrap}.hidden{display:none!important}#scanner{width:100%;max-height:300px;background:#101820;border-radius:12px;object-fit:cover}#scanStatus{padding:9px;background:#f1f6fb;border-radius:9px;margin:8px 0;color:var(--muted);font-size:12px}.notice{background:#fff8e8;border:1px solid #f0d99e;color:#765000;border-radius:11px;padding:11px;font-size:12px;line-height:1.9;margin-bottom:12px}.ok{color:var(--green)}.danger{color:var(--red)}footer{text-align:center;color:#8a99aa;font-size:10px;padding:15px}
-@media(max-width:420px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}.btn{padding:11px 9px;font-size:12px}}
-</style></head>
+  :root { --primary:#2563eb; --success:#16a34a; --danger:#dc2626; --warning:#ea580c; --purple:#7c3aed; --bg:#f0f4f8; --card:#fff; --text:#1e293b; --muted:#64748b; --border:#e2e8f0; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: Tahoma, Vazirmatn, sans-serif; background: var(--bg); margin: 0; padding: 10px; padding-bottom: 90px; color: var(--text); }
+  header { background: linear-gradient(135deg,#1e3a8a,#2563eb); color:#fff; padding:14px; border-radius:14px; margin-bottom:12px; text-align:center; box-shadow:0 4px 12px rgba(37,99,235,.3); }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:4px 0 0; font-size:11px; opacity:.85; }
+  .card { background:var(--card); border-radius:14px; padding:14px; margin-bottom:12px; box-shadow:0 2px 8px rgba(15,23,42,.06); }
+  h3 { margin:0 0 10px; font-size:15px; color:var(--primary); }
+  input, select, button, textarea { width:100%; padding:12px; margin:6px 0; font-size:15px; border-radius:10px; border:1.5px solid var(--border); font-family:inherit; background:#fff; color:var(--text); }
+  textarea { min-height:90px; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--primary); }
+  button { background:var(--primary); color:#fff; border:none; font-weight:bold; cursor:pointer; }
+  button:active { transform:scale(.98); opacity:.9; }
+  .green { background:var(--success); } .red { background:var(--danger); } .gray { background:var(--muted); } .purple { background:var(--purple); } .orange { background:var(--warning); } .teal { background:#0d9488; }
+  .row { display:flex; gap:6px; } .row > * { flex:1; }
+  .hidden { display:none !important; }
+  .empty-msg { text-align:center; color:var(--muted); padding:20px; font-size:13px; }
+  .tabs { display:flex; gap:4px; margin-bottom:8px; }
+  .tabs button { padding:8px; font-size:12px; flex:1; }
+  .tabs button.active { background:var(--primary); }
+  .tabs button:not(.active) { background:#e2e8f0; color:#475569; }
+  .summary-box { position:sticky; top:0; z-index:50; background:#fff; border-radius:12px; padding:10px; margin-bottom:10px; box-shadow:0 4px 12px rgba(15,23,42,.12); }
+  .summary-row { display:flex; gap:6px; text-align:center; }
+  .summary-item { flex:1; padding:6px 2px; border-radius:8px; }
+  .summary-item .num { font-size:20px; font-weight:bold; }
+  .summary-item .lbl { font-size:10px; color:var(--muted); }
+  .summary-total { background:#eff6ff; color:#1e40af; }
+  .summary-done { background:#dcfce7; color:#166534; }
+  .summary-pending { background:#fef3c7; color:#92400e; }
+  .summary-controls { display:flex; gap:6px; margin-top:6px; }
+  .summary-controls select { margin:0; padding:8px; font-size:13px; }
+  .summary-controls button { margin:0; padding:8px 10px; font-size:12px; width:auto; }
+  .group-box { border:1px solid var(--border); border-radius:10px; margin:8px 0; overflow:hidden; background:#f8fafc; }
+  .group-header { padding:10px 12px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; background:#f8fafc; }
+  .group-header .title { font-weight:bold; font-size:14px; color:var(--primary); }
+  .group-header .meta { font-size:11px; color:var(--muted); }
+  .group-header .arrow { font-size:14px; color:var(--muted); transition:transform .2s; }
+  .group-box.open .group-header .arrow { transform:rotate(180deg); }
+  .group-body { display:none; padding:10px 12px; background:#fff; border-top:1px solid var(--border); }
+  .group-box.open .group-body { display:block; }
+  .names-list { font-size:14px; line-height:1.9; white-space:pre-wrap; background:#f1f5f9; padding:8px; border-radius:8px; }
+  .group-actions { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+  .group-actions button { width:auto; padding:6px 10px; margin:0; font-size:12px; }
+  .sent-badge { background:#dcfce7; color:#166534; padding:2px 8px; border-radius:999px; font-size:11px; }
+  .pending-badge { background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:999px; font-size:11px; }
+  .copied-badge { background:#e0e7ff; color:#3730a3; padding:2px 8px; border-radius:999px; font-size:11px; }
+  .search-result-item { background:#f8fafc; border:1px solid var(--border); padding:10px; border-radius:10px; margin:8px 0; display:flex; gap:8px; align-items:flex-start; font-size:14px; }
+  .search-result-item .chk { width:22px; height:22px; margin-top:4px; flex:0 0 auto; }
+  .search-result-item .info { flex:1; }
+  .search-result-item .info .name { font-weight:bold; }
+  .search-result-item .info .sub { font-size:12px; color:var(--muted); }
+  .search-result-item .actions button { width:auto; padding:6px 10px; margin:2px; font-size:12px; }
+  .stat-row { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed var(--border); font-size:14px; }
+  .stat-total { font-weight:bold; color:var(--primary); background:#eff6ff; padding:8px; border-radius:8px; margin-top:6px; font-size:14px; }
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; padding:15px; z-index:1000; }
+  .modal-content { background:#fff; border-radius:14px; padding:16px; width:100%; max-width:420px; max-height:90vh; overflow-y:auto; }
+  #signaturePad { border:2px dashed #94a3b8; border-radius:12px; width:100%; height:160px; background:#fff; touch-action:none; }
+  #signatureImagePreview { max-width:100%; border-radius:10px; margin-top:8px; border:1px solid var(--border); display:none; }
+  .footer-credit { text-align:center; font-size:11px; color:var(--muted); padding:10px 0 20px; }
+  #syncStatus { text-align:center; font-size:12px; padding:6px; border-radius:8px; margin-bottom:8px; }
+  .rural-item { background:#f8fafc; border:1px solid var(--border); padding:10px; border-radius:10px; margin:8px 0; font-size:14px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .rural-item .info { flex:1; }
+  .rural-item .info .name { font-weight:bold; color:var(--primary); }
+  .rural-item .info .meta { font-size:12px; color:var(--muted); }
+  .rural-item button { width:auto; padding:5px 10px; margin:0; font-size:12px; }
+</style>
+</head>
 <body>
-<header><h1>تحویل‌یار قطور</h1><p>نسخه وب تحویل‌یار · ذخیره روی گوشی مدیر، ادغام سوابق دو گوشی، اسکن و امضا</p></header>
-<div class="wrap">
-<div class="notice"><b>ذخیره‌سازی مدیرمحور:</b> پایگاه اصلی روی حافظه همین گوشی نگهداری می‌شود. گوشی مدیر را به‌عنوان نسخه اصلی انتخاب کن؛ همکار پس از ثبت تحویل، فایل پشتیبان را برای مدیر بفرستد تا سوابق ادغام شوند. برای فرستادن سوابق مدیر به گوشی همکار نیز همین کار را برعکس انجام بده. اطلاعات با به‌روزرسانی صفحه پاک نمی‌شوند. این برنامه رسید رسمی شرکت پست نیست.</div>
-<div class="stats"><div class="stat"><b id="countAll">۰</b><span>تحویل ثبت‌شده</span></div><div class="stat"><b id="countCodes">۰</b><span>مرسوله</span></div><div class="stat"><b id="countMonth">۰</b><span>این ماه</span></div></div>
-<div class="tabs"><button class="tab active" data-tab="new">ثبت تحویل</button><button class="tab" data-tab="records">سوابق و جست‌وجو</button><button class="tab" data-tab="sync">پشتیبان و همگام‌سازی</button></div>
-<section id="new" class="panel">
-<div class="card"><h2>۱) مشخصات گیرنده</h2><div class="grid">
-<div class="field"><label>نام و نام خانوادگی</label><input id="customer" autocomplete="name" placeholder="نام گیرنده"></div>
-<div class="field"><label>شماره موبایل</label><input id="phone" inputmode="tel" placeholder="09xxxxxxxxx"></div>
-<div class="field full"><label>توضیحات (اختیاری)</label><textarea id="notes" placeholder="مثلاً تحویل به نماینده، توضیحات مرسوله..."></textarea></div>
-</div></div>
-<div class="card"><h2>۲) کدهای رهگیری مرسوله</h2><div class="field"><label>ورود دستی کد رهگیری</label><div class="btnrow"><input id="tracking" dir="ltr" placeholder="کد رهگیری را وارد کن" style="flex:2"><button class="btn secondary" id="addCode">افزودن کد</button></div></div>
-<div class="btnrow"><button class="btn dark" id="openScanner">📷 اسکن سریع بارکد</button><button class="btn secondary" id="stopScanner" disabled>بستن دوربین</button></div>
-<div id="scannerBox" class="hidden" style="margin-top:10px"><video id="scanner" playsinline muted></video><div class="btnrow" style="margin-top:7px"><button class="btn secondary" id="torchBtn" disabled>🔦 چراغ خاموش</button><button class="btn secondary" id="focusBtn" disabled>🎯 فوکوس پیوسته</button></div><div id="scanStatus">دوربین در حال آماده‌سازی است…</div><div id="formatStatus" class="hint"></div><div class="hint">بارکد خطی پایین برچسب و بارکد مربعی وسط برچسب را جداگانه روبه‌روی دوربین بگیر. پس از هر شناسایی، کد خودکار اضافه می‌شود و اسکن ادامه پیدا می‌کند.</div></div>
-<div id="codes" class="codechips"><span class="hint">هنوز کدی اضافه نشده است.</span></div>
+
+<header>
+  <h1>📦 تحویل‌یار پست</h1>
+  <p>مدیریت ساده گروه‌های پستی</p>
+</header>
+
+<div id="syncStatus" style="background:#fef3c7; color:#92400e;">⏳ در حال اتصال به فضای ابری...</div>
+
+<div class="summary-box">
+  <div class="summary-row">
+    <div class="summary-item summary-total">
+      <div class="num" id="sumTotal">0</div>
+      <div class="lbl">📦 کل</div>
+    </div>
+    <div class="summary-item summary-done">
+      <div class="num" id="sumDone">0</div>
+      <div class="lbl">✅ تحویل‌شده</div>
+    </div>
+    <div class="summary-item summary-pending">
+      <div class="num" id="sumPending">0</div>
+      <div class="lbl">⏳ مانده</div>
+    </div>
+  </div>
+  <div class="summary-controls">
+    <select id="summaryCategoryFilter" onchange="updateSummary()"></select>
+    <button class="purple" onclick="showPendingList()">📋 مانده‌ها</button>
+  </div>
 </div>
-<div class="card"><h2>۳) امضای گیرنده</h2><canvas id="signature" class="signature"></canvas><div class="btnrow" style="margin-top:8px"><button class="btn secondary" id="clearSign">پاک‌کردن امضا</button><button class="btn green" id="saveRecord">ثبت نهایی تحویل</button></div><p class="hint">امضا با انگشت روی صفحه کشیده شود. برای ثبت، حداقل نام گیرنده و یک کد رهگیری لازم است.</p></div>
-</section>
-<section id="records" class="panel hidden"><div class="card"><h2>جست‌وجوی سوابق</h2><input id="search" placeholder="نام، موبایل یا کد رهگیری را جست‌وجو کن"><div id="recordList"></div></div></section>
-<section id="sync" class="panel hidden"><div class="card"><h2>پشتیبان‌گیری و انتقال بین دو گوشی</h2><p class="hint">برای همگام‌سازی هفتگی یا ماهانه: هر دو گوشی از این بخش خروجی پشتیبان بگیرند؛ فایل‌ها را با کابل، Quick Share یا بلوتوث جابه‌جا کنید؛ سپس هر گوشی فایل گوشی دیگر را وارد کند. ادغام بر اساس شناسه یکتا انجام می‌شود و رکوردهای قبلی پاک نمی‌شوند.</p><div class="field"><label>نقش این گوشی</label><div class="btnrow"><button class="btn dark" id="roleManager">📱 گوشی مدیر (نسخه اصلی)</button><button class="btn secondary" id="roleWorker">📲 گوشی همکار</button></div><p class="hint" id="roleStatus">نقش این گوشی هنوز انتخاب نشده است.</p></div><div class="btnrow"><button class="btn green" id="exportBackup">⬇ ساخت پشتیبان کامل</button><button class="btn secondary" id="shareBackup">↗ ارسال مستقیم فایل</button><button class="btn secondary" id="importBtn">⬆ دریافت و ادغام فایل</button><input id="importFile" type="file" accept=".json,application/json" class="hidden"></div><hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><h2>خروجی اکسل‌خوان (CSV)</h2><button class="btn secondary" id="exportCsv">دریافت فهرست مرسوله‌ها</button><p class="hint">روش کار دو گوشی: ۱) همکار «ساخت پشتیبان کامل» یا «ارسال مستقیم فایل» را می‌زند. ۲) مدیر فایل را دریافت و از همین‌جا وارد می‌کند. ۳) مدیر پس از ادغام، پشتیبان جدید را برای همکار می‌فرستد تا هر دو گوشی به سوابق یکسان برسند. ادغام، رکوردهای قبلی را حذف نمی‌کند و کدها و امضاهای موجود را حفظ می‌کند. پشتیبان شامل اطلاعات شخصی و امضاست؛ محرمانه نگهش دار.</p><div id="syncStatus" class="hint"></div></div></section>
-<footer>تحویل‌یار قطور · نسخه مدیرمحور آزمایشی · ذخیره محلی و ادغام دستی دو گوشی</footer>
+
+<div id="delivererStatus" style="text-align:center; font-size:11px; color:#64748b; margin-bottom:8px;"></div>
+
+<div class="card">
+  <h3>➕ ثبت گروه جدید</h3>
+  <select id="categorySelect"></select>
+  <div id="newCategoryFields" class="hidden">
+    <input type="text" id="newCategoryInput" placeholder="نام دسته جدید">
+    <input type="text" id="newCategoryEmoji" placeholder="ایموجی دسته (مثلاً 💳)">
+  </div>
+  <textarea id="namesInput" placeholder="اسم‌ها رو اینجا پیست کن (هر خط یک اسم)"></textarea>
+  <button class="green" onclick="addGroup()">➕ ثبت گروه</button>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+
+<div class="card">
+  <h3>📋 گروه‌ها</h3>
+  <div class="tabs">
+    <button id="tabUnsent" class="active" onclick="switchGroupTab('unsent')">📤 ارسال‌نشده</button>
+    <button id="tabAll" onclick="switchGroupTab('all')">📚 همه</button>
+  </div>
+  <div id="groupsContainer"></div>
+</div>
+
+<div class="card">
+  <h3>🔍 جستجو و تحویل</h3>
+  <input type="text" id="searchInput" placeholder="بخشی از اسم یا عدد" oninput="searchData()">
+  <div id="searchResults"></div>
+  <button class="green hidden" id="bulkDeliverBtn" onclick="openBulkSignModal()" style="margin-top:8px;">✍️ تحویل موارد انتخاب‌شده</button>
+</div>
+
+<div class="card">
+  <h3>🏘️ ثبت تحویل روستایی (جدا از بسته‌ها)</h3>
+  <select id="ruralVillageSelect">
+    <option value="">— انتخاب روستا —</option>
+    <option value="چاوشقلی">📍 چاوشقلی</option>
+    <option value="رهال">📍 رهال</option>
+    <option value="زری">📍 زری</option>
+    <option value="حبش سفلی">📍 حبش سفلی</option>
+    <option value="حبش علیا">📍 حبش علیا</option>
+    <option value="گیرناویگ">📍 گیرناویگ</option>
+  </select>
+  <input type="text" id="ruralName" placeholder="نام تحویل‌گیرنده (مثلاً علی)">
+  <input type="number" id="ruralCount" placeholder="تعداد بسته (اختیاری)" min="1">
+  <input type="text" id="ruralDesc" placeholder="توضیحات (اختیاری)">
+  <button class="teal" onclick="addRuralDelivery()">➕ ثبت تحویل روستایی</button>
+
+  <h3 style="margin-top:12px;">📋 لیست تحویل‌های روستایی</h3>
+  <input type="text" id="ruralSearchInput" placeholder="جستجو در روستا / نام / تاریخ" oninput="renderRuralList()">
+  <div id="ruralListContainer"></div>
+</div>
+
+<div class="card">
+  <h3>📅 آمار ماهانه (شمسی)</h3>
+  <select id="monthSelect" onchange="renderMonthlyStats()"></select>
+  <div id="monthlyStats" style="font-size:14px; margin-top:8px;"></div>
+</div>
+
+<div class="card">
+  <h3>📊 آمار کل به تفکیک دسته</h3>
+  <div id="statsContainer" style="font-size:14px"></div>
+</div>
+
+<div class="card">
+  <div class="row">
+    <button onclick="askAdmin('export')">📤 خروجی CSV</button>
+    <button class="red" onclick="askAdmin('clearAll')">🗑️ پاک کردن همه</button>
+  </div>
+  <button class="gray" onclick="askAdmin('setDeliverer')" style="margin-top:6px;">⚙️ تنظیم نام تحویل‌دهنده</button>
+</div>
+
+<div id="signModal" class="modal hidden">
+  <div class="modal-content">
+    <h3>✍️ تحویل و امضای مشتری</h3>
+    <div id="signModalInfo" style="font-size:13px; margin-bottom:8px;"></div>
+    <label style="font-size:13px; font-weight:bold; display:block; margin-top:8px;">نام تحویل‌گیرنده:</label>
+    <input type="text" id="deliverName">
+    <label style="font-size:13px; font-weight:bold; display:block; margin-top:8px;">شماره تلفن:</label>
+    <input type="tel" id="deliverPhone">
+    <label style="font-size:13px; font-weight:bold; display:block; margin-top:8px;">✍️ امضا:</label>
+    <canvas id="signaturePad"></canvas>
+    <button class="gray" onclick="clearSignature()">🧹 پاک کردن امضا</button>
+    <div class="row" style="margin-top:8px;">
+      <button class="purple" onclick="document.getElementById('signatureImageInput').click()">📷 عکس از امضا</button>
+      <button class="gray" onclick="closeSignModal()">لغو</button>
+    </div>
+    <input type="file" id="signatureImageInput" accept="image/*" capture="environment" class="hidden" onchange="loadSignatureImage(event)">
+    <img id="signatureImagePreview">
+    <button class="green" style="margin-top:10px;" onclick="confirmDelivery()">✅ تایید تحویل</button>
+  </div>
+</div>
+
+<div class="footer-credit">سازنده و توسعه‌دهنده: اسماعیل عارف</div>
+
 <script>
-(()=>{
-'use strict';
-const DB='TahvilYarQoturDB', STORE='deliveries', VERSION=1; // نام و نسخه پایگاه داده عمداً ثابت است تا سوابق نسخه قبلی باقی بماند let db, pendingCodes=[], stream=null, detector=null, scanLoop=false, lastCode='', lastAt=0, drawing=false, hasInk=false;
-const $=id=>document.getElementById(id); const fa=n=>Number(n||0).toLocaleString('fa-IR');
-function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB,VERSION);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(STORE)){const s=d.createObjectStore(STORE,{keyPath:'id'});s.createIndex('createdAt','createdAt');}};req.onsuccess=()=>{db=req.result;resolve(db)};req.onerror=()=>reject(req.error);});}
-function all(){return new Promise((resolve,reject)=>{const r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);});}
-function put(item){return new Promise((resolve,reject)=>{const t=db.transaction(STORE,'readwrite');t.objectStore(STORE).put(item);t.oncomplete=()=>resolve();t.onerror=()=>reject(t.error);});}
-function remove(id){return new Promise((resolve,reject)=>{const t=db.transaction(STORE,'readwrite');t.objectStore(STORE).delete(id);t.oncomplete=resolve;t.onerror=()=>reject(t.error);});}
-function uuid(){return crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);}
-function dateText(ts){return new Date(ts).toLocaleString('fa-IR');}
-function showCodes(){const box=$('codes');box.innerHTML='';if(!pendingCodes.length){box.innerHTML='<span class="hint">هنوز کدی اضافه نشده است.</span>';return;}pendingCodes.forEach((c,i)=>{const s=document.createElement('span');s.className='chip';s.textContent=c+' ';const b=document.createElement('button');b.textContent='×';b.title='حذف کد';b.onclick=()=>{pendingCodes.splice(i,1);showCodes()};s.appendChild(b);box.appendChild(s)});}
-function addCode(v){v=String(v||'').trim();if(!v)return;if(pendingCodes.includes(v)){status('این کد قبلاً به همین تحویل اضافه شده است.');return;}pendingCodes.push(v);$('tracking').value='';showCodes();status('کد مرسوله اضافه شد: '+v);}
-function status(s){$('scanStatus').textContent=s;}
-$('addCode').onclick=()=>addCode($('tracking').value);$('tracking').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addCode($('tracking').value)}});
-const canvas=$('signature'),ctx=canvas.getContext('2d');function resizeCanvas(){const ratio=Math.max(devicePixelRatio||1,1),rect=canvas.getBoundingClientRect();const old=hasInk?canvas.toDataURL():null;canvas.width=Math.round(rect.width*ratio);canvas.height=Math.round(rect.height*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);ctx.lineWidth=2.5;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#102a43';if(old){const im=new Image();im.onload=()=>ctx.drawImage(im,0,0,rect.width,rect.height);im.src=old;}}
-function point(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
-canvas.addEventListener('pointerdown',e=>{e.preventDefault();drawing=true;hasInk=true;canvas.setPointerCapture(e.pointerId);const p=point(e);ctx.beginPath();ctx.moveTo(p.x,p.y)});canvas.addEventListener('pointermove',e=>{if(!drawing)return;e.preventDefault();const p=point(e);ctx.lineTo(p.x,p.y);ctx.stroke()});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>canvas.addEventListener(ev,()=>drawing=false));$('clearSign').onclick=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);hasInk=false};
-let torchOn=false, track=null, codeReader=null, controls=null;
-async function stopScan(){
- scanLoop=false;torchOn=false;
- try{if(controls)controls.stop();}catch(e){} controls=null;
- try{if(codeReader)codeReader.reset();}catch(e){} codeReader=null;
- if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
- track=null;$('scanner').srcObject=null;$('scannerBox').classList.add('hidden');$('openScanner').disabled=false;$('stopScanner').disabled=true;$('torchBtn').disabled=true;$('focusBtn').disabled=true;$('torchBtn').textContent='🔦 چراغ خاموش';
-}
-$('stopScanner').onclick=stopScan;
-$('torchBtn').onclick=async()=>{if(!track)return;try{torchOn=!torchOn;await track.applyConstraints({advanced:[{torch:torchOn}]});$('torchBtn').textContent=torchOn?'🔦 چراغ روشن':'🔦 چراغ خاموش';}catch(e){torchOn=false;status('چراغ این دوربین از داخل مرورگر قابل کنترل نیست.');}};
-$('focusBtn').onclick=async()=>{if(!track)return;try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]});status('درخواست فوکوس پیوسته ارسال شد.');}catch(e){status('این گوشی کنترل فوکوس از مرورگر را پشتیبانی نمی‌کند؛ فوکوس خودکار دوربین فعال می‌ماند.');}};
-$('openScanner').onclick=async()=>{
- if(!window.ZXing||!ZXing.BrowserMultiFormatReader){alert('موتور اسکن ZXing بارگذاری نشده است. یک‌بار با اینترنت و فیلترشکن صفحه را باز کن.');return;}
- try{
-  $('scannerBox').classList.remove('hidden');$('openScanner').disabled=true;$('stopScanner').disabled=false;
-  $('torchBtn').disabled=false;$('focusBtn').disabled=false;
-  status('در حال راه‌اندازی دوربین و موتور اسکن…');
-  const hints=new Map();
-  if(ZXing.DecodeHintType && ZXing.BarcodeFormat){
-   hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.CODE_128,ZXing.BarcodeFormat.CODE_39,ZXing.BarcodeFormat.CODE_93,ZXing.BarcodeFormat.CODABAR,ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.ITF,ZXing.BarcodeFormat.QR_CODE,ZXing.BarcodeFormat.DATA_MATRIX,ZXing.BarcodeFormat.PDF_417]);
-   hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
-  }
-  codeReader=new ZXing.BrowserMultiFormatReader(hints,250);
-  controls=await codeReader.decodeFromConstraints({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}},$('scanner'),(result,err)=>{
-   if(result){const value=(result.getText?result.getText():result.text||'').trim(),now=Date.now();if(value&&(value!==lastCode||now-lastAt>2200)){lastCode=value;lastAt=now;addCode(value);status('تمت قراءة الباركود بنجاح؛ ضع الباركود التالي أمام الكاميرا.');if(navigator.vibrate)navigator.vibrate([45,35,45]);}}
-  });
-  scanLoop=true;
-  stream=$('scanner').srcObject;
-  track=stream&&stream.getVideoTracks?stream.getVideoTracks()[0]:null;
-  if(track){try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]});}catch(e){}}
-  $('formatStatus').textContent='موتور ZXing فعال: Code 128، Code 39، EAN، ITF، QR و Data Matrix (بسته به کیفیت و نوع بارکد).';
-  status('دوربین فعال است؛ بارکد خطی پایین برچسب را صاف، نزدیک و در مرکز تصویر بگیر.');
- }catch(e){await stopScan();alert('راه‌اندازی اسکنر ممکن نشد: '+(e.message||e)+'. مجوز دوربین و HTTPS را بررسی کن.');}
+var firebaseConfig = {
+  apiKey: "AIzaSyCoyUsG_gJgTT0bTs_U4t_FApGttjzD5G0",
+  authDomain: "tahvilyar.firebaseapp.com",
+  projectId: "tahvilyar",
+  storageBucket: "tahvilyar.firebasestorage.app",
+  messagingSenderId: "118065500434",
+  appId: "1:118065500434:web:f7cd15ffb31608678d63cb"
 };
-$('saveRecord').onclick=async()=>{const customer=$('customer').value.trim(),phone=$('phone').value.trim(),notes=$('notes').value.trim();if(!customer){alert('نام گیرنده را وارد کن.');return;}if(!pendingCodes.length){alert('حداقل یک کد رهگیری اضافه کن.');return;}if(!hasInk&&!confirm('امضا ثبت نشده است. با این حال تحویل را ذخیره می‌کنی؟'))return;const item={id:uuid(),customer,phone,notes,codes:[...pendingCodes],signature:hasInk?canvas.toDataURL('image/png'):null,createdAt:Date.now(),updatedAt:Date.now(),device:'phone'};try{await put(item);pendingCodes=[];showCodes();$('customer').value='';$('phone').value='';$('notes').value='';$('clearSign').click();await refresh();alert('تحویل با موفقیت روی همین گوشی ذخیره شد.');}catch(e){alert('ذخیره انجام نشد: '+e.message)}};
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-async function refresh(){const items=await all();$('countAll').textContent=fa(items.length);$('countCodes').textContent=fa(items.reduce((n,x)=>n+(x.codes||[]).length,0));const now=new Date();$('countMonth').textContent=fa(items.filter(x=>{const d=new Date(x.createdAt);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()}).length);renderRecords(items);}
-function renderRecords(items){const q=$('search').value.trim().toLowerCase();const found=items.filter(x=>!q||[x.customer,x.phone,...(x.codes||[])].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>b.createdAt-a.createdAt);const box=$('recordList');box.innerHTML='';if(!found.length){box.innerHTML='<p class="hint">موردی پیدا نشد.</p>';return;}found.forEach(x=>{const div=document.createElement('div');div.className='record';const codes=(x.codes||[]).map(c=>'<span class="chip">'+esc(c)+'</span>').join(' ');div.innerHTML='<div class="recordtop"><div><strong>'+esc(x.customer)+'</strong><br><small>'+esc(x.phone||'بدون شماره')+'<br>'+dateText(x.createdAt)+'</small></div><span class="pill">'+fa((x.codes||[]).length)+' مرسوله</span></div><div class="codechips">'+codes+'</div>'+(x.notes?'<small>'+esc(x.notes)+'</small>':'')+(x.signature?'<details><summary class="hint">مشاهده امضا</summary><img alt="امضای گیرنده" src="'+x.signature+'" style="max-width:100%;height:100px;object-fit:contain;background:#fff;border:1px solid #ddd;border-radius:8px"></details>':'<small>بدون امضا</small>')+'<div class="btnrow" style="margin-top:8px"><button class="btn red" data-del="'+x.id+'">حذف رکورد</button></div>';box.appendChild(div);});box.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(confirm('این رکورد از این گوشی حذف شود؟')){await remove(b.dataset.del);refresh()}});}
-$('search').addEventListener('input',refresh);
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab));if(b.dataset.tab==='records')refresh()});
-function download(name,blob){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)}
-async function makeBackup(){const items=await all();const pack={app:'TahvilYarQotur',formatVersion:2,exportedAt:Date.now(),deviceRole:localStorage.getItem('ty_role')||'unset',records:items};return {items,blob:new Blob([JSON.stringify(pack)],{type:'application/json'}),name:'TahvilYar-Backup-'+new Date().toISOString().slice(0,10)+'.json'};}
-$('exportBackup').onclick=async()=>{const b=await makeBackup();download(b.name,b.blob);$('syncStatus').textContent='پشتیبان کاملِ '+fa(b.items.length)+' رکورد ساخته شد.'};
-$('shareBackup').onclick=async()=>{try{const b=await makeBackup();const f=new File([b.blob],b.name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'پشتیبان تحویل‌یار',text:'فایل پشتیبان سوابق تحویل‌یار'});$('syncStatus').textContent='پنجره ارسال فایل باز شد.';}else{download(b.name,b.blob);$('syncStatus').textContent='ارسال مستقیم در این مرورگر پشتیبانی نشد؛ فایل دانلود شد تا با Quick Share یا بلوتوث بفرستی.';}}catch(e){if(e.name!=='AbortError'){$('syncStatus').textContent='ارسال لغو شد یا ممکن نشد؛ از دکمه ساخت پشتیبان استفاده کن.';}}};
-function setRole(role){localStorage.setItem('ty_role',role);updateRole();}
-function updateRole(){const r=localStorage.getItem('ty_role');$('roleManager').classList.toggle('green',r==='manager');$('roleManager').classList.toggle('dark',r!=='manager');$('roleWorker').classList.toggle('green',r==='worker');$('roleWorker').classList.toggle('secondary',r!=='worker');$('roleStatus').textContent=r==='manager'?'این گوشی مدیر است؛ پایگاه اصلی سوابق روی همین گوشی نگهداری می‌شود.':r==='worker'?'این گوشی همکار است؛ پس از ثبت تحویل، پشتیبان را برای مدیر بفرست.':'نقش این گوشی را انتخاب کن. نقش فقط برای راهنمایی انتقال است و داده‌ها را جابه‌جا نمی‌کند.';}
-$('roleManager').onclick=()=>setRole('manager');$('roleWorker').onclick=()=>setRole('worker');
-$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.app!=='TahvilYarQotur'||!Array.isArray(data.records))throw Error('فایل پشتیبان معتبر تحویل‌یار نیست.');let added=0,merged=0,skipped=0;for(const incoming of data.records){if(!incoming.id||!Array.isArray(incoming.codes))continue;const old=await new Promise((resolve,reject)=>{const r=db.transaction(STORE).objectStore(STORE).get(incoming.id);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});if(!old){await put(incoming);added++;continue;}const newer=(incoming.updatedAt||incoming.createdAt||0)>(old.updatedAt||old.createdAt||0);const base=newer?incoming:old;const combined={...base,codes:[...new Set([...(old.codes||[]),...(incoming.codes||[])])],signature:base.signature||old.signature||incoming.signature||null,notes:base.notes||old.notes||incoming.notes||'',createdAt:Math.min(old.createdAt||Date.now(),incoming.createdAt||Date.now()),updatedAt:Math.max(old.updatedAt||0,incoming.updatedAt||0)};const changed=JSON.stringify(combined)!==JSON.stringify(old);if(changed){await put(combined);merged++;}else skipped++;}await refresh();const msg='ادغام کامل شد: '+fa(added)+' رکورد جدید، '+fa(merged)+' رکورد ادغام‌شده؛ '+fa(skipped)+' رکورد بدون تغییر. هیچ رکوردی از فایل واردشده به‌صورت خودکار حذف نشد.';$('syncStatus').textContent=msg;alert(msg);}catch(err){alert('خطا در فایل پشتیبان: '+err.message)}finally{$('importFile').value=''}};
-$('exportCsv').onclick=async()=>{const items=await all();const rows=[['نام گیرنده','موبایل','کدهای رهگیری','تاریخ ثبت','توضیحات','امضا دارد؟'],...items.map(x=>[x.customer,x.phone,(x.codes||[]).join(' | '),new Date(x.createdAt).toISOString(),x.notes,x.signature?'بله':'خیر'])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');download('TahvilYar-Records.csv',new Blob([csv],{type:'text/csv;charset=utf-8'}));};
-window.addEventListener('beforeunload',()=>{if(stream)stream.getTracks().forEach(t=>t.stop())});
-openDB().then(async()=>{resizeCanvas();refresh();updateRole();try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist();}catch(e){} }).catch(e=>alert('حافظه مرورگر باز نشد: '+e.message));window.addEventListener('resize',()=>{if(!hasInk)resizeCanvas()});
-})();
-</script></body></html>
+var db = null;
+var onlineReady = false;
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('./sw.js').catch(function(e){ console.log('SW:', e); });
+  });
+}
+
+var ADMIN_PASSWORD = "1374";
+var DEFAULT_CATEGORIES = [
+  { name: "بسته‌های عادی", emoji: "📦" },
+  { name: "گذرنامه", emoji: "📘" },
+  { name: "پایان خدمت", emoji: "🪖" },
+  { name: "اخطاریه", emoji: "⚖️" },
+  { name: "احضاریه", emoji: "📄" },
+  { name: "کرایه در مقصد", emoji: "💰" },
+  { name: "بلوبانک", emoji: "💳" },
+  { name: "بانک ملی", emoji: "🏦" },
+  { name: "ویپاد", emoji: "📱" },
+  { name: "بانکینو", emoji: "💠" },
+  { name: "بانک تجارت", emoji: "🏛️" },
+  { name: "بانک پارسیان", emoji: "🟣" },
+  { name: "بانک قرض‌الحسنه", emoji: "🤝" },
+  { name: "بانک توسعه", emoji: "🏢" },
+  { name: "بانک گرین", emoji: "🌿" },
+  { name: "بانک پاسارگاد", emoji: "🦁" },
+  { name: "آب", emoji: "💧" },
+  { name: "برق", emoji: "⚡" },
+  { name: "گواهینامه", emoji: "🚗" },
+  { name: "پست قطور", emoji: "🏘️" }
+];
+
+var categories = [];
+var groups = [];
+var customers = [];
+var ruralDeliveries = [];
+var currentGroupTab = 'unsent';
+var currentDeliverId = null;
+var bulkDeliverIds = [];
+var signatureImageData = '';
+var openGroups = {};
+var delivererName = '';
+var selectedSearchIds = {};
+
+function setSyncStatus(text, type) {
+  var el = document.getElementById('syncStatus');
+  el.textContent = text;
+  if (type === 'ok') { el.style.background = '#dcfce7'; el.style.color = '#166534'; }
+  else if (type === 'warn') { el.style.background = '#fef3c7'; el.style.color = '#92400e'; }
+  else if (type === 'err') { el.style.background = '#fee2e2'; el.style.color = '#991b1b'; }
+}
+
+function loadLocalData() {
+  try {
+    var c = localStorage.getItem('tahvilyarCategories');
+    categories = c ? JSON.parse(c) : DEFAULT_CATEGORIES;
+    if (!Array.isArray(categories) || categories.length === 0) categories = DEFAULT_CATEGORIES;
+  } catch (e) { categories = DEFAULT_CATEGORIES; }
+  try {
+    var g = localStorage.getItem('tahvilyarGroups');
+    groups = g ? JSON.parse(g) : [];
+    if (!Array.isArray(groups)) groups = [];
+  } catch (e) { groups = []; }
+  try {
+    var cu = localStorage.getItem('tahvilyarCustomers');
+    customers = cu ? JSON.parse(cu) : [];
+    if (!Array.isArray(customers)) customers = [];
+  } catch (e) { customers = []; }
+  try {
+    var rd = localStorage.getItem('tahvilyarRural');
+    ruralDeliveries = rd ? JSON.parse(rd) : [];
+    if (!Array.isArray(ruralDeliveries)) ruralDeliveries = [];
+  } catch (e) { ruralDeliveries = []; }
+  try { delivererName = localStorage.getItem('tahvilyarDeliverer') || ''; } catch (e) { delivererName = ''; }
+}
+
+function saveLocalData() {
+  try {
+    localStorage.setItem('tahvilyarCategories', JSON.stringify(categories));
+    localStorage.setItem('tahvilyarGroups', JSON.stringify(groups));
+    localStorage.setItem('tahvilyarCustomers', JSON.stringify(customers));
+    localStorage.setItem('tahvilyarRural', JSON.stringify(ruralDeliveries));
+  } catch (e) { console.error('save local error', e); }
+}
+
+function saveAll() {
+  saveLocalData();
+  if (onlineReady && db) {
+    db.collection('tahvilyar').doc('data').set({
+      categories: categories,
+      groups: groups,
+      customers: customers,
+      lastUpdated: Date.now()
+    }).catch(function(err){ console.error('save online error', err); });
+  }
+}
+
+function saveRural() {
+  try {
+    localStorage.setItem('tahvilyarRural', JSON.stringify(ruralDeliveries));
+  } catch (e) { console.error('save rural error', e); }
+}
+
+function initFirebase() {
+  try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+
+    // فعال کردن حالت آفلاین (Persistence) تا بدون نت هم کار کنه
+    db.enablePersistence({ synchronizeTabs: true }).catch(function(err) {
+      console.log('Persistence error:', err);
+    });
+
+    // گوش دادن به تغییرات آنلاین
+    db.collection('tahvilyar').doc('data').onSnapshot(function(doc) {
+      onlineReady = true;
+      setSyncStatus('✅ متصل به فضای ابری', 'ok');
+      if (doc.exists) {
+        var data = doc.data();
+        categories = data.categories || DEFAULT_CATEGORIES;
+        groups = data.groups || [];
+        customers = data.customers || [];
+        saveLocalData();
+        renderAll();
+      } else {
+        if (groups.length > 0 || customers.length > 0) {
+          saveAll();
+        }
+      }
+    }, function(err) {
+      onlineReady = false;
+      setSyncStatus('⚠️ حالت آفلاین (اتصال قطع)', 'warn');
+      console.error('Snapshot error:', err);
+    });
+
+    // وقتی اینترنت وصل شد، خودکار سینک کن
+    window.addEventListener('online', function() {
+      setSyncStatus('🔄 در حال همگام‌سازی...', 'warn');
+      setTimeout(function() {
+        if (db) {
+          db.collection('tahvilyar').doc('data').get().then(function(doc) {
+            if (doc.exists) {
+              var data = doc.data();
+              categories = data.categories || DEFAULT_CATEGORIES;
+              groups = data.groups || [];
+              customers = data.customers || [];
+              saveLocalData();
+              renderAll();
+              setSyncStatus('✅ متصل به فضای ابری', 'ok');
+            }
+          }).catch(function(e) {
+            console.error('online sync error:', e);
+          });
+        }
+      }, 1000);
+    });
+
+    // وقتی اینترنت قطع شد، وضعیت رو آفلاین کن
+    window.addEventListener('offline', function() {
+      onlineReady = false;
+      setSyncStatus('⚠️ حالت آفلاین (اتصال قطع)', 'warn');
+    });
+
+  } catch (e) {
+    console.error('Firebase init error:', e);
+    setSyncStatus('⚠️ حالت آفلاین', 'warn');
+  }
+}
+
+function updateDelivererStatus() {
+  var el = document.getElementById('delivererStatus');
+  if (delivererName) el.textContent = '👤 تحویل‌دهنده: ' + delivererName;
+  else el.textContent = '👤 نام تحویل‌دهنده تنظیم نشده (از دکمه تنظیمات پایین صفحه)';
+}
+
+function toPersianDate(ts) {
+  var d = new Date(ts), gy = d.getFullYear(), gm = d.getMonth() + 1, gd = d.getDate();
+  var g_d_m = [0,31,59,90,120,151,181,212,243,273,304,334];
+  var jy = (gy <= 1600) ? 0 : 979;
+  gy -= (gy <= 1600) ? 621 : 1600;
+  var gy2 = (gm > 2) ? (gy + 1) : gy;
+  var days = (365*gy) + Math.floor((gy2+3)/4) - Math.floor((gy2+99)/100) + Math.floor((gy2+399)/400) - 80 + gd + g_d_m[gm-1];
+  jy += 33 * Math.floor(days/12053); days %= 12053;
+  jy += 4 * Math.floor(days/1461); days %= 1461;
+  if (days > 365) { jy += Math.floor((days-1)/365); days = (days-1)%365; }
+  var jm = (days < 186) ? 1 + Math.floor(days/31) : 7 + Math.floor((days-186)/30);
+  var jd = 1 + ((days < 186) ? (days%31) : ((days-186)%30));
+  return { year: jy, month: jm, day: jd };
+}
+var PERSIAN_MONTHS = ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+
+function getDateLabel(ts) {
+  var p = toPersianDate(ts);
+  return p.day + ' ' + PERSIAN_MONTHS[p.month-1] + ' ' + p.year;
+}
+function getMonthKey(ts) {
+  var p = toPersianDate(ts);
+  return p.year + '-' + (p.month < 10 ? '0' + p.month : p.month);
+}
+function getMonthLabel(key) {
+  var parts = key.split('-');
+  var m = parseInt(parts[1]);
+  return PERSIAN_MONTHS[m-1] + ' ' + parts[0];
+}
+
+function initCategorySelect() {
+  var sel = document.getElementById('categorySelect');
+  sel.innerHTML = '';
+  for (var i = 0; i < categories.length; i++) {
+    var opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = categories[i].emoji + ' ' + categories[i].name;
+    sel.appendChild(opt);
+  }
+  var addNewOpt = document.createElement('option');
+  addNewOpt.value = 'new';
+  addNewOpt.textContent = '➕ افزودن دسته جدید';
+  sel.appendChild(addNewOpt);
+
+  var sumSel = document.getElementById('summaryCategoryFilter');
+  sumSel.innerHTML = '<option value="">همه دسته‌ها</option>';
+  for (var j = 0; j < categories.length; j++) {
+    var o = document.createElement('option');
+    o.value = j;
+    o.textContent = categories[j].emoji + ' ' + categories[j].name;
+    sumSel.appendChild(o);
+  }
+}
+
+document.getElementById('categorySelect').onchange = function() {
+  var newFields = document.getElementById('newCategoryFields');
+  if (this.value === 'new') newFields.classList.remove('hidden');
+  else newFields.classList.add('hidden');
+};
+
+function addGroup() {
+  try {
+    var catVal = document.getElementById('categorySelect').value;
+    var namesText = document.getElementById('namesInput').value;
+    if (!namesText || namesText.trim() === '') { alert("اسمی وارد نکردی!"); return; }
+    var catIdx;
+    if (catVal === 'new' || catVal === '') {
+      var newName = document.getElementById('newCategoryInput').value.trim();
+      var newEmoji = document.getElementById('newCategoryEmoji').value.trim() || '📌';
+      if (!newName) { alert("نام دسته جدید رو وارد کن!"); return; }
+      categories.push({ name: newName, emoji: newEmoji });
+      catIdx = categories.length - 1;
+      document.getElementById('newCategoryInput').value = '';
+      document.getElementById('newCategoryEmoji').value = '';
+      document.getElementById('newCategoryFields').classList.add('hidden');
+      initCategorySelect();
+      document.getElementById('categorySelect').value = catIdx;
+    } else {
+      catIdx = parseInt(catVal);
+      if (isNaN(catIdx) || catIdx < 0 || catIdx >= categories.length) { alert("دسته‌بندی معتبر نیست!"); return; }
+    }
+    var names = namesText.split('\n').map(function(l){ return l.trim(); }).filter(function(l){ return l.length > 0; });
+    if (names.length === 0) { alert("اسم معتبری پیدا نشد!"); return; }
+    var newGroupId = 'g' + Date.now() + Math.floor(Math.random()*1000);
+    groups.unshift({
+      id: newGroupId,
+      categoryIdx: catIdx,
+      timestamp: Date.now(),
+      dateLabel: getDateLabel(Date.now()),
+      sentToRubika: false,
+      copied: false
+    });
+    for (var i = 0; i < names.length; i++) {
+      customers.push({
+        id: 'c' + Date.now() + Math.floor(Math.random()*10000) + i,
+        groupId: newGroupId,
+        name: names[i],
+        delivered: false,
+        deliverTime: '',
+        deliverTimestamp: null,
+        signature: '',
+        deliverName: '',
+        deliverPhone: '',
+        deliveredBy: ''
+      });
+    }
+    saveAll();
+    document.getElementById('namesInput').value = '';
+    renderAll();
+    alert("✅ گروه با " + names.length + " اسم ثبت شد.");
+  } catch (err) {
+    alert("خطا در ثبت گروه: " + err.message);
+  }
+}
+
+function renderAll() {
+  renderGroups();
+  renderStats();
+  searchData();
+  updateDelivererStatus();
+  updateSummary();
+  initMonthSelect();
+  renderMonthlyStats();
+  renderRuralList();
+}
+
+function updateSummary() {
+  var filterVal = document.getElementById('summaryCategoryFilter').value;
+  var list = customers;
+  if (filterVal !== '') {
+    var catIdx = parseInt(filterVal);
+    list = list.filter(function(c){
+      var g = groups.find(function(x){ return x.id === c.groupId; });
+      return g && g.categoryIdx === catIdx;
+    });
+  }
+  var total = list.length;
+  var done = list.filter(function(c){ return c.delivered; }).length;
+  var pending = total - done;
+  document.getElementById('sumTotal').textContent = total;
+  document.getElementById('sumDone').textContent = done;
+  document.getElementById('sumPending').textContent = pending;
+}
+
+function showPendingList() {
+  var filterVal = document.getElementById('summaryCategoryFilter').value;
+  var catIdx = filterVal === '' ? null : parseInt(filterVal);
+  var list = customers.filter(function(c){
+    if (c.delivered) return false;
+    if (catIdx !== null) {
+      var g = groups.find(function(x){ return x.id === c.groupId; });
+      return g && g.categoryIdx === catIdx;
+    }
+    return true;
+  });
+  if (list.length === 0) { alert("هیچ بسته مانده‌ای نیست!"); return; }
+  var catLabel = catIdx !== null ? categories[catIdx].emoji + ' ' + categories[catIdx].name : 'همه دسته‌ها';
+  var html = '<div class="modal" onclick="this.remove()"><div class="modal-content">'
+    + '<h3>⏳ مانده‌های ' + catLabel + ' (' + list.length + ')</h3>';
+  for (var i = 0; i < list.length; i++) {
+    var c = list[i];
+    var g = groups.find(function(x){ return x.id === c.groupId; });
+    var cat = g ? categories[g.categoryIdx] : { emoji: '📌', name: 'نامشخص' };
+    html += '<div style="background:#f8fafc; padding:8px; border-radius:8px; margin:6px 0; display:flex; justify-content:space-between; align-items:center; font-size:14px;">'
+      + '<div><b>' + c.name + '</b><br><span style="font-size:11px; color:#64748b;">' + cat.emoji + ' ' + cat.name + (g ? ' - ' + g.dateLabel : '') + '</span></div>'
+      + '<button class="green" style="width:auto; padding:5px 10px; margin:0; font-size:12px;" onclick="this.closest(\'.modal\').remove(); openSignModal(\'' + c.id + '\')">✍️ تحویل</button>'
+      + '</div>';
+  }
+  html += '<button class="gray" onclick="this.closest(\'.modal\').remove()">بستن</button>'
+    + '</div></div>';
+  document.body.insertAdjacentHTML('beforeend', html);
+}
+
+function switchGroupTab(tab) {
+  currentGroupTab = tab;
+  document.getElementById('tabUnsent').classList.toggle('active', tab === 'unsent');
+  document.getElementById('tabAll').classList.toggle('active', tab === 'all');
+  renderGroups();
+}
+
+function toggleGroup(groupId) {
+  openGroups[groupId] = !openGroups[groupId];
+  renderGroups();
+}
+
+function renderGroups() {
+  var container = document.getElementById('groupsContainer');
+  var list = groups;
+  if (currentGroupTab === 'unsent') list = list.filter(function(g){ return !g.sentToRubika; });
+  if (list.length === 0) { container.innerHTML = '<div class="empty-msg">گروهی نیست</div>'; return; }
+  var html = '';
+  for (var i = 0; i < list.length; i++) {
+    var g = list[i];
+    var cat = categories[g.categoryIdx] || { name: 'نامشخص', emoji: '📌' };
+    var gc = customers.filter(function(c){ return c.groupId === g.id; });
+    var pending = gc.filter(function(c){ return !c.delivered; }).length;
+    var isOpen = openGroups[g.id] ? ' open' : '';
+    var namesText = gc.map(function(c){ return c.name; }).join('\n');
+    var statusBadge = g.sentToRubika
+      ? '<span class="sent-badge">✅ ارسال شد</span>'
+      : (g.copied ? '<span class="copied-badge">📋 کپی شده</span>' : '');
+    html += '<div class="group-box' + isOpen + '">'
+      + '<div class="group-header" onclick="toggleGroup(\'' + g.id + '\')">'
+      + '<div><div class="title">' + cat.emoji + ' ' + cat.name + ' - ' + g.dateLabel + '</div>'
+      + '<div class="meta">⏳ مانده: ' + pending + ' از ' + gc.length + ' ' + statusBadge + '</div></div>'
+      + '<div class="arrow">▼</div>'
+      + '</div>'
+      + '<div class="group-body">'
+      + '<div class="names-list">' + namesText + '</div>'
+      + '<div class="group-actions">'
+      + '<button class="green" onclick="copyGroupText(\'' + g.id + '\')">📋 کپی برای روبیکا</button>'
+      + (g.sentToRubika
+          ? '<button class="gray" onclick="unmarkSent(\'' + g.id + '\')">↩️ برگرداندن</button>'
+          : '<button class="orange" onclick="markSent(\'' + g.id + '\')">✅ ارسال شد</button>')
+      + '<button class="red" onclick="deleteGroup(\'' + g.id + '\')">🗑️ حذف گروه</button>'
+      + '</div></div></div>';
+  }
+  container.innerHTML = html;
+}
+
+function copyGroupText(groupId) {
+  var g = groups.find(function(x){ return x.id === groupId; });
+  if (!g) return;
+  if (g.sentToRubika) {
+    if (!confirm("⚠️ این گروه قبلاً ارسال شده!\nمطمئنی می‌خوای دوباره کپی کنی؟")) return;
+  } else if (g.copied) {
+    if (!confirm("⚠️ این گروه قبلاً کپی شده!\nمطمئنی می‌خوای دوباره کپی کنی؟")) return;
+  }
+  var cat = categories[g.categoryIdx];
+  var gc = customers.filter(function(c){ return c.groupId === g.id; });
+  var copyText = cat.emoji + ' ' + cat.name + ' - ' + g.dateLabel + '\n' + gc.map(function(c){ return c.name; }).join('\n');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(copyText).then(function(){
+      g.copied = true;
+      saveAll();
+      renderGroups();
+      alert("✅ متن کپی شد. حالا توی روبیکا پیست کن.\nبعدش روی «✅ ارسال شد» بزن.");
+    }).catch(function(){
+      alert("کپی نشد:\n" + copyText);
+    });
+  } else {
+    alert("کپی خودکار پشتیبانی نمی‌شه:\n" + copyText);
+  }
+}
+
+function markSent(groupId) {
+  var g = groups.find(function(x){ return x.id === groupId; });
+  if (g) { g.sentToRubika = true; g.copied = true; saveAll(); renderGroups(); }
+}
+function unmarkSent(groupId) {
+  var g = groups.find(function(x){ return x.id === groupId; });
+  if (g) { g.sentToRubika = false; saveAll(); renderGroups(); }
+}
+function deleteGroup(groupId) {
+  var pass = prompt("🔐 رمز مدیر:");
+  if (pass !== ADMIN_PASSWORD) { if (pass !== null) alert("رمز اشتباه!"); return; }
+  if (!confirm("این گروه و همه اسم‌هاش حذف بشه؟")) return;
+  groups = groups.filter(function(g){ return g.id !== groupId; });
+  customers = customers.filter(function(c){ return c.groupId !== groupId; });
+  saveAll();
+  renderAll();
+}
+
+function searchData() {
+  var q = document.getElementById('searchInput').value.trim();
+  var box = document.getElementById('searchResults');
+  var bulkBtn = document.getElementById('bulkDeliverBtn');
+  if (!q) {
+    box.innerHTML = '';
+    bulkBtn.classList.add('hidden');
+    selectedSearchIds = {};
+    return;
+  }
+  var results = customers.filter(function(c){ return c.name.indexOf(q) !== -1; });
+  if (results.length === 0) {
+    box.innerHTML = '<div class="empty-msg">نتیجه‌ای پیدا نشد</div>';
+    bulkBtn.classList.add('hidden');
+    return;
+  }
+  results.sort(function(a, b){
+    if (!a.delivered && b.delivered) return -1;
+    if (a.delivered && !b.delivered) return 1;
+    return 0;
+  });
+  var html = '';
+  var pendingCount = 0;
+  var selectedCount = 0;
+  for (var i = 0; i < results.length; i++) {
+    var c = results[i];
+    var g = groups.find(function(x){ return x.id === c.groupId; });
+    var cat = g ? categories[g.categoryIdx] : { emoji: '📌', name: 'نامشخص' };
+    var badge = c.delivered ? '<span class="sent-badge">تحویل شده</span>' : '<span class="pending-badge">مانده</span>';
+    var delivererInfo = (c.delivered && c.deliveredBy) ? ' | تحویل‌دهنده: ' + c.deliveredBy : '';
+    if (!c.delivered) pendingCount++;
+    if (selectedSearchIds[c.id]) selectedCount++;
+    html += '<div class="search-result-item">'
+      + (c.delivered ? '' : '<input type="checkbox" class="chk" id="chk_' + c.id + '" ' + (selectedSearchIds[c.id] ? 'checked' : '') + ' onchange="toggleSelect(\'' + c.id + '\')">')
+      + '<div class="info">'
+      + '<div class="name">' + c.name + '</div>'
+      + '<div class="sub">' + cat.emoji + ' ' + cat.name + (g ? ' - ' + g.dateLabel : '') + '</div>'
+      + '<div>' + badge + delivererInfo + '</div>'
+      + '</div>'
+      + '<div class="actions">'
+      + (!c.delivered
+          ? '<button class="green" onclick="openSignModal(\'' + c.id + '\')">✍️ تحویل</button>'
+          : '<button class="gray" onclick="showSignature(\'' + c.id + '\')">👁️ امضا</button>')
+      + '</div></div>';
+  }
+  box.innerHTML = html;
+  if (pendingCount > 0) {
+    bulkBtn.classList.remove('hidden');
+    bulkBtn.textContent = selectedCount > 0
+      ? '✍️ تحویل ' + selectedCount + ' مورد انتخاب‌شده'
+      : '✍️ تحویل موارد انتخاب‌شده (اول تیک بزن)';
+    bulkBtn.disabled = selectedCount === 0;
+    bulkBtn.style.opacity = selectedCount === 0 ? '.5' : '1';
+  } else {
+    bulkBtn.classList.add('hidden');
+  }
+}
+
+function toggleSelect(customerId) {
+  if (selectedSearchIds[customerId]) delete selectedSearchIds[customerId];
+  else selectedSearchIds[customerId] = true;
+  searchData();
+}
+
+function openSignModal(customerId) {
+  currentDeliverId = customerId;
+  bulkDeliverIds = [];
+  var c = customers.find(function(x){ return x.id === customerId; });
+  if (!c) return;
+  var g = groups.find(function(x){ return x.id === c.groupId; });
+  var cat = g ? categories[g.categoryIdx] : { emoji: '📌', name: 'نامشخص' };
+  document.getElementById('signModalInfo').innerHTML = '<b>' + c.name + '</b><br>' + cat.emoji + ' ' + cat.name + (g ? ' - ' + g.dateLabel : '');
+  document.getElementById('deliverName').value = c.name || '';
+  document.getElementById('deliverPhone').value = c.deliverPhone || '';
+  document.getElementById('signModal').classList.remove('hidden');
+  setTimeout(function(){ resizeCanvas(); clearSignature(); }, 100);
+}
+
+function openBulkSignModal() {
+  var ids = Object.keys(selectedSearchIds);
+  if (ids.length === 0) { alert("اول مواردی که می‌خوای تحویل بدی رو تیک بزن!"); return; }
+  bulkDeliverIds = ids;
+  currentDeliverId = null;
+  var namesList = '';
+  for (var i = 0; i < ids.length; i++) {
+    var c = customers.find(function(x){ return x.id === ids[i]; });
+    if (c) namesList += '• ' + c.name + '\n';
+  }
+  document.getElementById('signModalInfo').innerHTML = '<b>' + ids.length + ' بسته برای تحویل گروهی:</b><br>' + namesList;
+  document.getElementById('deliverName').value = '';
+  document.getElementById('deliverPhone').value = '';
+  document.getElementById('signModal').classList.remove('hidden');
+  setTimeout(function(){ resizeCanvas(); clearSignature(); }, 100);
+}
+
+function closeSignModal() {
+  document.getElementById('signModal').classList.add('hidden');
+  currentDeliverId = null;
+  bulkDeliverIds = [];
+  clearSignature();
+}
+
+function confirmDelivery() {
+  var signature = getSignatureData();
+  if (!signature) { alert("امضا بگیر یا عکس بگیر!"); return; }
+  var deliverName = document.getElementById('deliverName').value.trim();
+  var deliverPhone = document.getElementById('deliverPhone').value.trim();
+  if (!deliverName || !deliverPhone) { alert("نام و تلفن تحویل‌گیرنده رو وارد کن!"); return; }
+  if (!delivererName) { alert("⚠️ اول نام تحویل‌دهنده رو از دکمه تنظیمات پایین صفحه تنظیم کن!"); return; }
+  var now = new Date().toLocaleString('fa-IR');
+  var ts = Date.now();
+  if (bulkDeliverIds.length > 0) {
+    var bulkCount = bulkDeliverIds.length;
+    for (var i = 0; i < bulkDeliverIds.length; i++) {
+      var c = customers.find(function(x){ return x.id === bulkDeliverIds[i]; });
+      if (!c || c.delivered) continue;
+      c.delivered = true;
+      c.deliverName = deliverName;
+      c.deliverPhone = deliverPhone;
+      c.signature = signature;
+      c.deliverTime = now;
+      c.deliverTimestamp = ts;
+      c.deliveredBy = delivererName;
+    }
+    selectedSearchIds = {};
+    saveAll();
+    closeSignModal();
+    renderAll();
+    alert("✅ " + bulkCount + " بسته با موفقیت تحویل شدند!");
+  } else if (currentDeliverId) {
+    var c = customers.find(function(x){ return x.id === currentDeliverId; });
+    if (!c) return;
+    if (c.delivered) { alert("قبلاً تحویل شده!"); closeSignModal(); return; }
+    c.delivered = true;
+    c.deliverName = deliverName;
+    c.deliverPhone = deliverPhone;
+    c.signature = signature;
+    c.deliverTime = now;
+    c.deliverTimestamp = ts;
+    c.deliveredBy = delivererName;
+    saveAll();
+    closeSignModal();
+    renderAll();
+    alert("✅ تحویل ثبت شد!");
+  }
+}
+
+function showSignature(customerId) {
+  var c = customers.find(function(x){ return x.id === customerId; });
+  if (!c || !c.signature) return;
+  var html = '<div class="modal" onclick="this.remove()"><div class="modal-content">'
+    + '<h3>اطلاعات تحویل</h3>'
+    + '<p><b>نام:</b> ' + c.name + '</p>'
+    + '<p><b>تحویل‌گیرنده:</b> ' + (c.deliverName || '---') + '</p>'
+    + '<p><b>تلفن:</b> ' + (c.deliverPhone || '---') + '</p>'
+    + '<p><b>تحویل‌دهنده:</b> ' + (c.deliveredBy || '---') + '</p>'
+    + '<p><b>زمان تحویل:</b> ' + c.deliverTime + '</p>'
+    + '<img src="' + c.signature + '" style="width:100%; border-radius:8px;">'
+    + '<button class="gray" onclick="this.closest(\'.modal\').remove()">بستن</button>'
+    + '</div></div>';
+  document.body.insertAdjacentHTML('beforeend', html);
+}
+
+function addRuralDelivery() {
+  var village = document.getElementById('ruralVillageSelect').value;
+  var name = document.getElementById('ruralName').value.trim();
+  var count = document.getElementById('ruralCount').value.trim();
+  var desc = document.getElementById('ruralDesc').value.trim();
+  if (!village) { alert("روستا رو انتخاب کن!"); return; }
+  if (!name) { alert("نام تحویل‌گیرنده رو وارد کن!"); return; }
+  var item = {
+    id: 'r' + Date.now() + Math.floor(Math.random()*1000),
+    village: village,
+    name: name,
+    count: count ? parseInt(count) : 0,
+    desc: desc,
+    timestamp: Date.now(),
+    dateLabel: getDateLabel(Date.now())
+  };
+  ruralDeliveries.unshift(item);
+  saveRural();
+  document.getElementById('ruralVillageSelect').value = '';
+  document.getElementById('ruralName').value = '';
+  document.getElementById('ruralCount').value = '';
+  document.getElementById('ruralDesc').value = '';
+  renderRuralList();
+  alert("✅ تحویل روستایی ثبت شد!");
+}
+
+function renderRuralList() {
+  var container = document.getElementById('ruralListContainer');
+  var q = document.getElementById('ruralSearchInput').value.trim();
+  var list = ruralDeliveries;
+  if (q) {
+    list = list.filter(function(r){
+      return r.village.indexOf(q) !== -1 || r.name.indexOf(q) !== -1 || r.dateLabel.indexOf(q) !== -1 || (r.desc && r.desc.indexOf(q) !== -1);
+    });
+  }
+  if (list.length === 0) { container.innerHTML = '<div class="empty-msg">هیچ تحویل روستایی ثبت نشده</div>'; return; }
+  var html = '';
+  for (var i = 0; i < list.length; i++) {
+    var r = list[i];
+    var countText = r.count ? ' | ' + r.count + ' بسته' : '';
+    var descText = r.desc ? '<br><span style="font-size:11px; color:#64748b;">📝 ' + r.desc + '</span>' : '';
+    html += '<div class="rural-item">'
+      + '<div class="info">'
+      + '<div class="name">🏘️ ' + r.village + ' - ' + r.name + '</div>'
+      + '<div class="meta">📅 ' + r.dateLabel + countText + '</div>'
+      + descText
+      + '</div>'
+      + '<button class="red" onclick="deleteRuralDelivery(\'' + r.id + '\')">🗑️</button>'
+      + '</div>';
+  }
+  container.innerHTML = html;
+}
+
+function deleteRuralDelivery(id) {
+  var pass = prompt("🔐 رمز مدیر:");
+  if (pass !== ADMIN_PASSWORD) { if (pass !== null) alert("رمز اشتباه!"); return; }
+  if (!confirm("این تحویل روستایی حذف بشه؟")) return;
+  ruralDeliveries = ruralDeliveries.filter(function(r){ return r.id !== id; });
+  saveRural();
+  renderRuralList();
+}
+
+function renderStats() {
+  var container = document.getElementById('statsContainer');
+  var html = '';
+  var totalPending = 0, totalDelivered = 0;
+  var statsByCat = {};
+  customers.forEach(function(c){
+    var g = groups.find(function(x){ return x.id === c.groupId; });
+    if (!g) return;
+    var catIdx = g.categoryIdx;
+    if (!statsByCat[catIdx]) statsByCat[catIdx] = { pending: 0, delivered: 0 };
+    if (c.delivered) { statsByCat[catIdx].delivered++; totalDelivered++; }
+    else { statsByCat[catIdx].pending++; totalPending++; }
+  });
+  html += '<div class="stat-total">📦 کل: ' + customers.length + ' | ⏳ مانده: ' + totalPending + ' | ✅ تحویل‌شده: ' + totalDelivered + '</div>';
+  Object.keys(statsByCat).forEach(function(catIdx){
+    var cat = categories[catIdx];
+    if (!cat) return;
+    var s = statsByCat[catIdx];
+    html += '<div class="stat-row"><span>' + cat.emoji + ' ' + cat.name + '</span><span>⏳ ' + s.pending + ' | ✅ ' + s.delivered + '</span></div>';
+  });
+  container.innerHTML = html;
+}
+
+function initMonthSelect() {
+  var sel = document.getElementById('monthSelect');
+  var months = {};
+  customers.forEach(function(c){
+    if (c.delivered && c.deliverTimestamp) {
+      var key = getMonthKey(c.deliverTimestamp);
+      months[key] = true;
+    }
+  });
+  months[getMonthKey(Date.now())] = true;
+  var keys = Object.keys(months).sort().reverse();
+  sel.innerHTML = '';
+  for (var i = 0; i < keys.length; i++) {
+    var opt = document.createElement('option');
+    opt.value = keys[i];
+    opt.textContent = getMonthLabel(keys[i]);
+    sel.appendChild(opt);
+  }
+}
+
+function renderMonthlyStats() {
+  var key = document.getElementById('monthSelect').value;
+  var box = document.getElementById('monthlyStats');
+  if (!key) { box.innerHTML = '<div class="empty-msg">ماهی ثبت نشده</div>'; return; }
+  var monthly = customers.filter(function(c){
+    return c.delivered && c.deliverTimestamp && getMonthKey(c.deliverTimestamp) === key;
+  });
+  var total = monthly.length;
+  var byCat = {};
+  monthly.forEach(function(c){
+    var g = groups.find(function(x){ return x.id === c.groupId; });
+    if (!g) return;
+    var catIdx = g.categoryIdx;
+    if (!byCat[catIdx]) byCat[catIdx] = 0;
+    byCat[catIdx]++;
+  });
+  var html = '<div class="stat-total">✅ تحویل‌شده‌های ' + getMonthLabel(key) + ': ' + total + ' بسته</div>';
+  Object.keys(byCat).forEach(function(catIdx){
+    var cat = categories[catIdx];
+    if (!cat) return;
+    html += '<div class="stat-row"><span>' + cat.emoji + ' ' + cat.name + '</span><span><b>' + byCat[catIdx] + '</b> بسته</span></div>';
+  });
+  box.innerHTML = html;
+}
+
+function askAdmin(action) {
+  var pass = prompt("🔐 رمز مدیر:");
+  if (pass !== ADMIN_PASSWORD) { if (pass !== null) alert("رمز اشتباه!"); return; }
+  if (action === 'clearAll') {
+    if (confirm("همه اطلاعات پاک بشه؟")) {
+      groups = []; customers = []; ruralDeliveries = [];
+      saveAll(); saveRural(); renderAll();
+    }
+  } else if (action === 'export') {
+    exportCSV();
+  } else if (action === 'setDeliverer') {
+    var current = delivererName || '';
+    var newName = prompt("نام تحویل‌دهنده این گوشی رو وارد کن:\n(مثلاً «اسماعیل عارف» یا «لیلا محمدلو»)", current);
+    if (newName === null) return;
+    delivererName = newName.trim();
+    try { localStorage.setItem('tahvilyarDeliverer', delivererName); } catch (e) {}
+    updateDelivererStatus();
+    alert("✅ نام تحویل‌دهنده ثبت شد: " + (delivererName || '(خالی)'));
+  }
+}
+
+function exportCSV() {
+  if (customers.length === 0) { alert("لیست خالیه!"); return; }
+  var csv = "\uFEFFدسته,تاریخ گروه,نام مشتری,وضعیت,زمان تحویل,نام تحویل‌گیرنده,تلفن تحویل‌گیرنده,تحویل‌دهنده\n";
+  customers.forEach(function(c){
+    var g = groups.find(function(x){ return x.id === c.groupId; });
+    var cat = g ? categories[g.categoryIdx] : { name: 'نامشخص' };
+    csv += '"' + cat.name + '","' + (g ? g.dateLabel : '') + '","' + c.name + '","' + (c.delivered ? 'تحویل شده' : 'مانده') + '","' + (c.deliverTime || '') + '","' + (c.deliverName || '') + '","' + (c.deliverPhone || '') + '","' + (c.deliveredBy || '') + '"\n';
+  });
+  var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  var link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'tahvilyar_' + new Date().toISOString().slice(0,10) + '.csv';
+  link.click();
+}
+
+var canvas = document.getElementById('signaturePad');
+var ctx = canvas.getContext('2d');
+var drawing = false, hasSignature = false;
+
+function resizeCanvas() {
+  var ratio = window.devicePixelRatio || 1;
+  var rect = canvas.getBoundingClientRect();
+  if (rect.width === 0) return;
+  canvas.width = rect.width * ratio;
+  canvas.height = rect.height * ratio;
+  ctx.scale(ratio, ratio);
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#111827';
+}
+window.addEventListener('resize', resizeCanvas);
+setTimeout(resizeCanvas, 300);
+
+function getPos(e) {
+  var rect = canvas.getBoundingClientRect();
+  var t = e.touches ? e.touches[0] : e;
+  return { x: t.clientX - rect.left, y: t.clientY - rect.top };
+}
+function startDraw(e) { e.preventDefault(); drawing = true; hasSignature = true; var p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
+function draw(e) { if (!drawing) return; e.preventDefault(); var p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }
+function endDraw() { drawing = false; }
+
+canvas.addEventListener('mousedown', startDraw);
+canvas.addEventListener('mousemove', draw);
+canvas.addEventListener('mouseup', endDraw);
+canvas.addEventListener('touchstart', startDraw, { passive: false });
+canvas.addEventListener('touchmove', draw, { passive: false });
+canvas.addEventListener('touchend', endDraw);
+
+function clearSignature() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  hasSignature = false;
+  signatureImageData = '';
+  var p = document.getElementById('signatureImagePreview');
+  p.style.display = 'none'; p.src = '';
+}
+function getSignatureData() { if (signatureImageData) return signatureImageData; return hasSignature ? canvas.toDataURL('image/png') : ''; }
+function loadSignatureImage(event) {
+  var file = event.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e){
+    signatureImageData = e.target.result;
+    var p = document.getElementById('signatureImagePreview');
+    p.src = signatureImageData; p.style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+loadLocalData();
+initCategorySelect();
+renderAll();
+initFirebase();
+</script>
+</body>
+</html>
