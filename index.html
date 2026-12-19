@@ -192,8 +192,8 @@
 
 <div class="card">
   <div class="row">
-    <button class="green" onclick="askAdmin('backup')">📤 پشتیبان‌گیری (JSON)</button>
-    <button class="purple" onclick="askAdmin('restore')">📥 بازیابی (JSON)</button>
+    <button class="green" onclick="askAdmin('backup')">📤 پشتیبان‌گیری (متن JSON)</button>
+    <button class="purple" onclick="askAdmin('restore')">📥 بازیابی (متن JSON)</button>
   </div>
   <div class="row" style="margin-top:6px;">
     <button class="gray" onclick="askAdmin('export')">📤 خروجی CSV</button>
@@ -1026,45 +1026,74 @@ function backupJSON() {
     customers: customers,
     ruralDeliveries: ruralDeliveries
   };
-  var json = JSON.stringify(backup, null, 2);
-  var blob = new Blob([json], { type: 'application/json;charset=utf-8;' });
-  var link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = 'tahvilyar_backup_' + new Date().toISOString().slice(0,10) + '.json';
-  link.click();
-  alert("✅ فایل پشتیبان ساخته شد.\nحالا از طریق واتساپ/تلگرام/بلوتوث برای منشی بفرست.");
+  var json = JSON.stringify(backup);
+  
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(json).then(function(){
+      showBackupText(json);
+    }).catch(function(){
+      showBackupText(json);
+    });
+  } else {
+    showBackupText(json);
+  }
+}
+
+function showBackupText(json) {
+  var html = '<div class="modal"><div class="modal-content">'
+    + '<h3>📤 پشتیبان‌گیری</h3>'
+    + '<p style="font-size:13px;">متن زیر کپی شده. از طریق واتساپ/تلگرام برای منشی بفرست:</p>'
+    + '<textarea id="backupTextBox" style="width:100%; height:200px; direction:ltr; font-size:11px; font-family:monospace;" readonly>' + json + '</textarea>'
+    + '<button class="green" onclick="copyBackupText()">📋 کپی مجدد</button>'
+    + '<button class="gray" onclick="this.closest(\'.modal\').remove()">بستن</button>'
+    + '</div></div>';
+  document.body.insertAdjacentHTML('beforeend', html);
+}
+
+function copyBackupText() {
+  var textarea = document.getElementById('backupTextBox');
+  if (textarea) {
+    textarea.select();
+    try {
+      document.execCommand('copy');
+      alert("✅ کپی شد!");
+    } catch (e) {
+      alert("کپی نشد. دستی انتخاب کن و کپی کن.");
+    }
+  }
 }
 
 function restoreJSON() {
-  var input = document.createElement('input');
-  input.type = 'file';
-  input.accept = '.json,application/json';
-  input.onchange = function(event) {
-    var file = event.target.files[0];
-    if (!file) return;
-    var reader = new FileReader();
-    reader.onload = function(e) {
-      try {
-        var data = JSON.parse(e.target.result);
-        if (!data || !data.customers) { alert("فایل نامعتبر است!"); return; }
-        
-        var merged = smartMerge(data);
-        saveAll();
-        renderAll();
-        alert("✅ همگام‌سازی انجام شد!\n"
-          + "• مشتری جدید: " + merged.addedCustomers + "\n"
-          + "• مشتری به‌روز شده: " + merged.updatedCustomers + "\n"
-          + "• گروه جدید: " + merged.addedGroups + "\n"
-          + "• دسته جدید: " + merged.addedCategories + "\n"
-          + "• روستایی جدید: " + merged.addedRural);
-      } catch (err) {
-        alert("خطا در خواندن فایل: " + err.message);
-      }
-    };
-    reader.readAsText(file, 'UTF-8');
-    event.target.value = '';
-  };
-  input.click();
+  var html = '<div class="modal"><div class="modal-content">'
+    + '<h3>📥 بازیابی از متن</h3>'
+    + '<p style="font-size:13px;">متن JSON رو اینجا پیست کن:</p>'
+    + '<textarea id="restoreTextBox" style="width:100%; height:200px; direction:ltr; font-size:11px; font-family:monospace;" placeholder="متن JSON رو اینجا پیست کن..."></textarea>'
+    + '<button class="green" onclick="doRestore()">✅ بازیابی</button>'
+    + '<button class="gray" onclick="this.closest(\'.modal\').remove()">لغو</button>'
+    + '</div></div>';
+  document.body.insertAdjacentHTML('beforeend', html);
+}
+
+function doRestore() {
+  var text = document.getElementById('restoreTextBox').value.trim();
+  if (!text) { alert("متنی وارد نکردی!"); return; }
+  try {
+    var data = JSON.parse(text);
+    if (!data || !data.customers) { alert("متن نامعتبر است!"); return; }
+    
+    var merged = smartMerge(data);
+    saveAll();
+    renderAll();
+    document.querySelectorAll('.modal').forEach(function(m){ m.remove(); });
+    alert("✅ همگام‌سازی انجام شد!\n"
+      + "• مشتری جدید: " + merged.addedCustomers + "\n"
+      + "• مشتری به‌روز شده: " + merged.updatedCustomers + "\n"
+      + "• گروه جدید: " + merged.addedGroups + "\n"
+      + "• دسته جدید: " + merged.addedCategories + "\n"
+      + "• روستایی جدید: " + merged.addedRural);
+  } catch (err) {
+    alert("خطا در خواندن متن: " + err.message);
+  }
 }
 
 function smartMerge(data) {
