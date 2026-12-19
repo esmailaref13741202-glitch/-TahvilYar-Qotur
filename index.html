@@ -78,9 +78,23 @@
   .rural-item .info .name { font-weight:bold; color:var(--primary); }
   .rural-item .info .meta { font-size:12px; color:var(--muted); }
   .rural-item button { width:auto; padding:5px 10px; margin:0; font-size:12px; }
+  #loginScreen { position:fixed; inset:0; background:linear-gradient(135deg,#1e3a8a,#2563eb); display:flex; align-items:center; justify-content:center; z-index:9999; }
+  #loginBox { background:#fff; border-radius:16px; padding:24px; width:85%; max-width:360px; text-align:center; box-shadow:0 8px 32px rgba(0,0,0,.3); }
+  #loginBox h2 { margin:0 0 16px; color:#1e40af; font-size:18px; }
+  #loginBox input { margin-bottom:12px; text-align:center; font-size:20px; letter-spacing:4px; }
+  #loginBox .err { color:#dc2626; font-size:13px; margin-top:8px; }
 </style>
 </head>
 <body>
+
+<div id="loginScreen">
+  <div id="loginBox">
+    <h2>🔐 ورود به تحویل‌یار</h2>
+    <input type="password" id="loginPassword" placeholder="رمز ورود" inputmode="numeric">
+    <button class="green" onclick="checkLogin()">ورود</button>
+    <div class="err" id="loginErr"></div>
+  </div>
+</div>
 
 <header>
   <h1>📦 تحویل‌یار پست</h1>
@@ -178,7 +192,11 @@
 
 <div class="card">
   <div class="row">
-    <button onclick="askAdmin('export')">📤 خروجی CSV</button>
+    <button class="green" onclick="askAdmin('backup')">📤 پشتیبان‌گیری (JSON)</button>
+    <button class="purple" onclick="askAdmin('restore')">📥 بازیابی (JSON)</button>
+  </div>
+  <div class="row" style="margin-top:6px;">
+    <button class="gray" onclick="askAdmin('export')">📤 خروجی CSV</button>
     <button class="red" onclick="askAdmin('clearAll')">🗑️ پاک کردن همه</button>
   </div>
   <button class="gray" onclick="askAdmin('setDeliverer')" style="margin-top:6px;">⚙️ تنظیم نام تحویل‌دهنده</button>
@@ -225,7 +243,7 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-var ADMIN_PASSWORD = "1374";
+var ADMIN_PASSWORD = "5202386";
 var DEFAULT_CATEGORIES = [
   { name: "بسته‌های عادی", emoji: "📦" },
   { name: "گذرنامه", emoji: "📘" },
@@ -260,7 +278,7 @@ var signatureImageData = '';
 var openGroups = {};
 var delivererName = '';
 var selectedSearchIds = {};
-var searchFilter = 'all'; // all | pending | delivered
+var searchFilter = 'all';
 
 function setSyncStatus(text, type) {
   var el = document.getElementById('syncStatus');
@@ -269,6 +287,22 @@ function setSyncStatus(text, type) {
   else if (type === 'warn') { el.style.background = '#fef3c7'; el.style.color = '#92400e'; }
   else if (type === 'err') { el.style.background = '#fee2e2'; el.style.color = '#991b1b'; }
 }
+
+function checkLogin() {
+  var pass = document.getElementById('loginPassword').value.trim();
+  if (pass === ADMIN_PASSWORD) {
+    document.getElementById('loginScreen').style.display = 'none';
+    try { localStorage.setItem('tahvilyarLoggedIn', 'yes'); } catch (e) {}
+  } else {
+    document.getElementById('loginErr').textContent = '❌ رمز اشتباه است!';
+  }
+}
+
+try {
+  if (localStorage.getItem('tahvilyarLoggedIn') === 'yes') {
+    document.getElementById('loginScreen').style.display = 'none';
+  }
+} catch (e) {}
 
 function loadLocalData() {
   try {
@@ -968,6 +1002,10 @@ function askAdmin(action) {
     }
   } else if (action === 'export') {
     exportCSV();
+  } else if (action === 'backup') {
+    backupJSON();
+  } else if (action === 'restore') {
+    restoreJSON();
   } else if (action === 'setDeliverer') {
     var current = delivererName || '';
     var newName = prompt("نام تحویل‌دهنده این گوشی رو وارد کن:\n(مثلاً «اسماعیل عارف» یا «لیلا محمدلو»)", current);
@@ -977,6 +1015,160 @@ function askAdmin(action) {
     updateDelivererStatus();
     alert("✅ نام تحویل‌دهنده ثبت شد: " + (delivererName || '(خالی)'));
   }
+}
+
+function backupJSON() {
+  var backup = {
+    version: 1,
+    exportedAt: Date.now(),
+    categories: categories,
+    groups: groups,
+    customers: customers,
+    ruralDeliveries: ruralDeliveries
+  };
+  var json = JSON.stringify(backup, null, 2);
+  var blob = new Blob([json], { type: 'application/json;charset=utf-8;' });
+  var link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'tahvilyar_backup_' + new Date().toISOString().slice(0,10) + '.json';
+  link.click();
+  alert("✅ فایل پشتیبان ساخته شد.\nحالا از طریق واتساپ/تلگرام/بلوتوث برای منشی بفرست.");
+}
+
+function restoreJSON() {
+  var input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.onchange = function(event) {
+    var file = event.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        var data = JSON.parse(e.target.result);
+        if (!data || !data.customers) { alert("فایل نامعتبر است!"); return; }
+        
+        var merged = smartMerge(data);
+        saveAll();
+        renderAll();
+        alert("✅ همگام‌سازی انجام شد!\n"
+          + "• مشتری جدید: " + merged.addedCustomers + "\n"
+          + "• مشتری به‌روز شده: " + merged.updatedCustomers + "\n"
+          + "• گروه جدید: " + merged.addedGroups + "\n"
+          + "• دسته جدید: " + merged.addedCategories + "\n"
+          + "• روستایی جدید: " + merged.addedRural);
+      } catch (err) {
+        alert("خطا در خواندن فایل: " + err.message);
+      }
+    };
+    reader.readAsText(file, 'UTF-8');
+    event.target.value = '';
+  };
+  input.click();
+}
+
+function smartMerge(data) {
+  var addedCategories = 0;
+  var addedGroups = 0;
+  var addedCustomers = 0;
+  var updatedCustomers = 0;
+  var addedRural = 0;
+
+  if (Array.isArray(data.categories)) {
+    data.categories.forEach(function(cat){
+      var exists = categories.find(function(c){ return c.name === cat.name; });
+      if (!exists) {
+        categories.push(cat);
+        addedCategories++;
+      }
+    });
+  }
+
+  var groupMap = {};
+  if (Array.isArray(data.groups)) {
+    data.groups.forEach(function(g){
+      var cat = data.categories ? data.categories[g.categoryIdx] : null;
+      var localCatIdx = categories.findIndex(function(c){ return c.name === (cat ? cat.name : 'نامشخص'); });
+      if (localCatIdx === -1) {
+        categories.push({ name: cat ? cat.name : 'نامشخص', emoji: cat ? cat.emoji : '📌' });
+        localCatIdx = categories.length - 1;
+      }
+      var existing = groups.find(function(lg){ return lg.categoryIdx === localCatIdx && lg.dateLabel === g.dateLabel; });
+      if (!existing) {
+        var newId = 'g' + Date.now() + Math.floor(Math.random()*1000);
+        groups.unshift({
+          id: newId,
+          categoryIdx: localCatIdx,
+          timestamp: g.timestamp || Date.now(),
+          dateLabel: g.dateLabel,
+          sentToRubika: true,
+          copied: true
+        });
+        groupMap[g.id] = newId;
+        addedGroups++;
+      } else {
+        groupMap[g.id] = existing.id;
+      }
+    });
+  }
+
+  if (Array.isArray(data.customers)) {
+    data.customers.forEach(function(c){
+      var localGroupId = groupMap[c.groupId];
+      if (!localGroupId) return;
+      var existing = customers.find(function(lc){ return lc.groupId === localGroupId && lc.name === c.name; });
+      if (existing) {
+        if (c.delivered && !existing.delivered) {
+          existing.delivered = true;
+          existing.deliverTime = c.deliverTime || existing.deliverTime;
+          existing.deliverTimestamp = c.deliverTimestamp || existing.deliverTimestamp;
+          existing.deliverName = c.deliverName || existing.deliverName;
+          existing.deliverPhone = c.deliverPhone || existing.deliverPhone;
+          existing.deliveredBy = c.deliveredBy || existing.deliveredBy;
+          updatedCustomers++;
+        } else if (c.delivered && existing.delivered) {
+          if (!existing.deliveredBy && c.deliveredBy) {
+            existing.deliveredBy = c.deliveredBy;
+            updatedCustomers++;
+          }
+        }
+      } else {
+        customers.push({
+          id: 'c' + Date.now() + Math.floor(Math.random()*10000) + addedCustomers,
+          groupId: localGroupId,
+          name: c.name,
+          delivered: !!c.delivered,
+          deliverTime: c.deliverTime || '',
+          deliverTimestamp: c.deliverTimestamp || null,
+          signature: c.signature || '',
+          deliverName: c.deliverName || '',
+          deliverPhone: c.deliverPhone || '',
+          deliveredBy: c.deliveredBy || ''
+        });
+        addedCustomers++;
+      }
+    });
+  }
+
+  if (Array.isArray(data.ruralDeliveries)) {
+    data.ruralDeliveries.forEach(function(r){
+      var exists = ruralDeliveries.some(function(lr){
+        return lr.village === r.village && lr.name === r.name && lr.dateLabel === r.dateLabel;
+      });
+      if (!exists) {
+        ruralDeliveries.push(r);
+        addedRural++;
+      }
+    });
+  }
+
+  return {
+    addedCategories: addedCategories,
+    addedGroups: addedGroups,
+    addedCustomers: addedCustomers,
+    updatedCustomers: updatedCustomers,
+    addedRural: addedRural
+  };
 }
 
 function exportCSV() {
@@ -1002,19 +1194,16 @@ function resizeCanvas() {
   var ratio = window.devicePixelRatio || 1;
   var rect = canvas.getBoundingClientRect();
   if (rect.width === 0) return;
-
   var savedData = null;
   if (hasSignature) {
     try { savedData = canvas.toDataURL('image/png'); } catch(e) {}
   }
-
   canvas.width = rect.width * ratio;
   canvas.height = rect.height * ratio;
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.lineWidth = 2.5;
   ctx.lineCap = 'round';
   ctx.strokeStyle = '#111827';
-
   if (savedData) {
     var img = new Image();
     img.onload = function() {
@@ -1024,7 +1213,6 @@ function resizeCanvas() {
   }
 }
 
-// فقط وقتی جهت صفحه عوض شد، resizeCanvas صدا زده بشه (نه برای کیبورد)
 var lastWidth = window.innerWidth;
 window.addEventListener('resize', function() {
   var newWidth = window.innerWidth;
